@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.0' );
+define( 'AMERISTORY_VERSION', '1.0.1' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 
@@ -65,14 +65,23 @@ add_action( 'after_switch_theme', 'ameristory_on_activation' );
  * Also ensure rewrite rules & utility pages are initialized once if activated programmatically.
  */
 function ameristory_maybe_init_once() {
-	if ( '1.0.0' !== get_option( 'ameristory_initialized_ver' ) ) {
+	if ( AMERISTORY_VERSION !== get_option( 'ameristory_initialized_ver' ) ) {
 		ameristory_seed_default_genres();
 		ameristory_ensure_utility_pages();
 		flush_rewrite_rules( false );
-		update_option( 'ameristory_initialized_ver', '1.0.0' );
+		update_option( 'ameristory_initialized_ver', AMERISTORY_VERSION );
 	}
 }
 add_action( 'init', 'ameristory_maybe_init_once', 20 );
+
+/**
+ * Add preconnect hints for Google Fonts so reader typography paints faster.
+ */
+function ameristory_resource_hints() {
+	echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
+	echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+}
+add_action( 'wp_head', 'ameristory_resource_hints', 2 );
 
 /**
  * Ensure /library/ (My Reading List) and /write/ (Writer Studio) pages exist.

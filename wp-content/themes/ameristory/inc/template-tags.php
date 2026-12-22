@@ -313,3 +313,85 @@ function ameristory_output_schema_jsonld() {
 	}
 }
 add_action( 'wp_head', 'ameristory_output_schema_jsonld' );
+
+/**
+ * Output Open Graph, Twitter Card & meta description tags for social sharing (Facebook, X, iMessage).
+ * Skipped automatically if an SEO plugin like Yoast SEO or Rank Math is active.
+ */
+function ameristory_output_social_meta_tags() {
+	if ( defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'AIOSEO_VERSION' ) ) {
+		return;
+	}
+
+	$site_name   = get_bloginfo( 'name' );
+	$title       = wp_get_document_title();
+	$description = get_bloginfo( 'description' );
+	$url         = home_url( '/' );
+	$type        = 'website';
+	$image       = '';
+
+	if ( is_singular( 'story' ) ) {
+		$id          = get_the_ID();
+		$title       = get_the_title( $id );
+		$tagline     = get_post_meta( $id, '_story_tagline', true );
+		$description = $tagline ? $tagline : wp_trim_words( wp_strip_all_tags( get_the_excerpt( $id ) ), 30 );
+		$url         = get_permalink( $id );
+		$type        = 'book';
+		if ( has_post_thumbnail( $id ) ) {
+			$image = get_the_post_thumbnail_url( $id, 'large' );
+		}
+	} elseif ( is_singular( 'chapter' ) ) {
+		$id       = get_the_ID();
+		$story_id = (int) get_post_meta( $id, '_story_id', true );
+		$url      = get_permalink( $id );
+		$type     = 'article';
+		if ( $story_id ) {
+			$title       = get_the_title( $id ) . ' — ' . get_the_title( $story_id );
+			$tagline     = get_post_meta( $story_id, '_story_tagline', true );
+			$description = $tagline ? $tagline : wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', $id ) ), 32 );
+			if ( has_post_thumbnail( $story_id ) ) {
+				$image = get_the_post_thumbnail_url( $story_id, 'large' );
+			}
+		} else {
+			$title       = get_the_title( $id );
+			$description = wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', $id ) ), 32 );
+		}
+	} elseif ( is_front_page() ) {
+		$featured = get_posts(
+			array(
+				'post_type'      => 'story',
+				'posts_per_page' => 1,
+				'post_status'    => 'publish',
+				'meta_key'       => '_story_featured',
+				'meta_value'     => '1',
+			)
+		);
+		if ( ! empty( $featured ) ) {
+			$fid     = $featured[0]->ID;
+			$tagline = get_post_meta( $fid, '_story_tagline', true );
+			if ( $tagline ) {
+				$description = $tagline;
+			}
+			if ( has_post_thumbnail( $fid ) ) {
+				$image = get_the_post_thumbnail_url( $fid, 'large' );
+			}
+		}
+	}
+
+	if ( $description ) {
+		echo '<meta name="description" content="' . esc_attr( wp_strip_all_tags( $description ) ) . '">' . "\n";
+		echo '<meta property="og:description" content="' . esc_attr( wp_strip_all_tags( $description ) ) . '">' . "\n";
+		echo '<meta name="twitter:description" content="' . esc_attr( wp_strip_all_tags( $description ) ) . '">' . "\n";
+	}
+	echo '<meta property="og:site_name" content="' . esc_attr( $site_name ) . '">' . "\n";
+	echo '<meta property="og:type" content="' . esc_attr( $type ) . '">' . "\n";
+	echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+	echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+	echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . '">' . "\n";
+	echo '<meta name="twitter:title" content="' . esc_attr( $title ) . '">' . "\n";
+	if ( $image ) {
+		echo '<meta property="og:image" content="' . esc_url( $image ) . '">' . "\n";
+		echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
+	}
+}
+add_action( 'wp_head', 'ameristory_output_social_meta_tags', 5 );

@@ -82,6 +82,10 @@ html[data-theme="dark"] {
 	box-sizing: border-box;
 }
 
+[hidden] {
+	display: none !important;
+}
+
 html {
 	scroll-behavior: smooth;
 	-webkit-text-size-adjust: 100%;
@@ -586,10 +590,11 @@ html[data-theme="dark"] .icon-moon { display: none; }
 
 .hero-spotlight__title {
 	font-family: var(--font-display);
-	font-size: clamp(30px, 4vw, 46px);
-	line-height: 1.14;
-	margin: 0 0 8px;
+	font-size: clamp(26px, 3.2vw, 40px);
+	line-height: 1.18;
+	margin: 0 0 10px;
 	letter-spacing: -0.02em;
+	text-wrap: balance;
 }
 
 .hero-spotlight__author {
