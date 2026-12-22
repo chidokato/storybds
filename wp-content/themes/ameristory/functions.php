@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.3' );
+define( 'AMERISTORY_VERSION', '1.0.4' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 
@@ -154,6 +154,7 @@ function ameristory_enqueue_assets() {
 			'nonce'      => wp_create_nonce( 'ameristory_public_nonce' ),
 			'homeUrl'    => home_url( '/' ),
 			'libraryUrl' => home_url( '/library/' ),
+			'resumeMode' => get_option( 'ameristory_resume_mode', 'swap_hero' ),
 			'pageType'   => $track_ctx['pageType'],
 			'postId'     => $track_ctx['postId'],
 			'storyId'    => $track_ctx['storyId'],

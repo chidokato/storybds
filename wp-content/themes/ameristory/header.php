@@ -80,6 +80,10 @@ $genres    = get_terms(
 				<?php esc_html_e( 'My Library', 'ameristory' ); ?>
 				<span class="library-count-badge" id="nav-library-count" hidden>0</span>
 			</a>
+
+			<a href="#" id="mobile-resume-link" class="site-nav__link site-nav__resume" hidden>
+				<?php esc_html_e( 'Continue Last Read', 'ameristory' ); ?> →
+			</a>
 		</nav>
 
 		<div class="site-header__actions">

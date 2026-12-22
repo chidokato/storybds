@@ -26,13 +26,15 @@ while ( have_posts() ) :
 		$word_count = ameristory_count_words( get_the_content() );
 	}
 
-	$story_title  = $story_id ? get_the_title( $story_id ) : get_bloginfo( 'name' );
-	$story_url    = $story_id ? get_permalink( $story_id ) : home_url( '/' );
-	$author_name  = $story_id ? ameristory_get_story_author_name( $story_id ) : get_the_author();
-	$adj          = ameristory_get_adjacent_chapters( $chapter_id );
-	$prev_ch      = $adj['prev'];
-	$next_ch      = $adj['next'];
-	$all_chapters = $adj['chapters'];
+	$story_title   = $story_id ? get_the_title( $story_id ) : get_bloginfo( 'name' );
+	$story_url     = $story_id ? get_permalink( $story_id ) : home_url( '/' );
+	$story_cover   = ( $story_id && has_post_thumbnail( $story_id ) ) ? get_the_post_thumbnail_url( $story_id, 'large' ) : '';
+	$story_tagline = $story_id ? get_post_meta( $story_id, '_story_tagline', true ) : '';
+	$author_name   = $story_id ? ameristory_get_story_author_name( $story_id ) : get_the_author();
+	$adj           = ameristory_get_adjacent_chapters( $chapter_id );
+	$prev_ch       = $adj['prev'];
+	$next_ch       = $adj['next'];
+	$all_chapters  = $adj['chapters'];
 	?>
 
 	<div class="reader-shell" id="reader-shell"
@@ -40,9 +42,12 @@ while ( have_posts() ) :
 		data-story-id="<?php echo esc_attr( $story_id ); ?>"
 		data-story-title="<?php echo esc_attr( $story_title ); ?>"
 		data-story-url="<?php echo esc_url( $story_url ); ?>"
+		data-story-cover="<?php echo esc_url( $story_cover ); ?>"
+		data-story-tagline="<?php echo esc_attr( $story_tagline ); ?>"
 		data-story-author="<?php echo esc_attr( $author_name ); ?>"
 		data-chapter-id="<?php echo esc_attr( $chapter_id ); ?>"
 		data-chapter-num="<?php echo esc_attr( $ch_num ); ?>"
+		data-total-chapters="<?php echo esc_attr( (int) $adj['total'] ); ?>"
 		data-chapter-title="<?php echo esc_attr( get_the_title() ); ?>"
 		data-chapter-url="<?php echo esc_url( get_permalink() ); ?>"
 		data-prev-url="<?php echo $prev_ch ? esc_url( get_permalink( $prev_ch->ID ) ) : ''; ?>"
@@ -94,7 +99,7 @@ while ( have_posts() ) :
 						<span>Aa</span>
 					</button>
 
-					<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="reader-tool-btn" title="<?php esc_attr_e( 'Home', 'ameristory' ); ?>">
+					<a href="<?php echo esc_url( add_query_arg( 'browse', '1', home_url( '/' ) ) ); ?>" class="reader-tool-btn" title="<?php esc_attr_e( 'Home', 'ameristory' ); ?>">
 						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
 					</a>
 				</div>

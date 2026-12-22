@@ -147,19 +147,154 @@
 	}
 
 	/* ------------------------------------------------------------------
-	 * 3. Reading Progress & "Continue Reading" Across Site
+	 * 3. Reading Progress & "Continue Reading" Across Site (Per-User Cache)
 	 * ------------------------------------------------------------------ */
+	function personalizeHeroWithLastRead(last) {
+		var hero = document.getElementById('hero-spotlight');
+		if (!hero || !last || !last.storyId || !last.chapterUrl) return false;
+
+		var primaryPill = document.getElementById('hero-primary-pill');
+		var statusPill = document.getElementById('hero-status-pill');
+		var ratingPill = document.getElementById('hero-rating-pill');
+		var genrePill = document.getElementById('hero-genre-pill');
+		var titleLink = document.getElementById('hero-title-link');
+		var authorEl = document.getElementById('hero-author');
+		var hookEl = document.getElementById('hero-hook');
+		var coverLink = document.getElementById('hero-cover-link');
+		var startBtn = document.getElementById('hero-start-btn');
+		var detailsBtn = document.getElementById('hero-details-btn');
+		var bookmarkBtn = document.getElementById('hero-bookmark-btn');
+		var statsEl = document.getElementById('hero-stats');
+		var progWrap = document.getElementById('hero-resume-progress');
+		var progChapLbl = document.getElementById('hero-resume-chapter-label');
+		var progPctLbl = document.getElementById('hero-resume-pct-label');
+		var progBar = document.getElementById('hero-resume-progress-bar');
+
+		var defaultStoryId = hero.getAttribute('data-default-story-id');
+		var isSameAsDefault = String(defaultStoryId) === String(last.storyId);
+
+		if (primaryPill) {
+			primaryPill.textContent = 'Continue Reading · Your Last Read';
+		}
+
+		if (!isSameAsDefault) {
+			if (statusPill) statusPill.hidden = true;
+			if (ratingPill) ratingPill.hidden = true;
+			if (genrePill) genrePill.hidden = true;
+			if (statsEl) statsEl.hidden = true;
+
+			if (titleLink) {
+				titleLink.textContent = last.storyTitle || '';
+				titleLink.href = last.storyUrl || '#';
+			}
+			if (authorEl && last.storyAuthor) {
+				authorEl.textContent = 'By ' + last.storyAuthor;
+			}
+			if (hookEl) {
+				if (last.storyTagline) {
+					hookEl.textContent = last.storyTagline;
+					hookEl.hidden = false;
+				} else {
+					hookEl.textContent = 'Pick up right where you left off in ' + (last.chapterTitle || ('Chapter ' + last.chapterNum)) + '.';
+				}
+			}
+			if (coverLink) {
+				coverLink.href = last.storyUrl || '#';
+				coverLink.setAttribute('aria-label', last.storyTitle || 'Story Cover');
+				if (last.storyCover) {
+					coverLink.innerHTML =
+						'<div class="book-cover book-cover--image book-cover--hero">' +
+							'<img class="book-cover__img" src="' + escapeAttr(last.storyCover) + '" alt="' + escapeAttr(last.storyTitle || '') + '" />' +
+							'<span class="book-cover__spine" aria-hidden="true"></span>' +
+						'</div>';
+				} else {
+					coverLink.innerHTML =
+						'<div class="book-cover book-cover--generated book-cover--hero" style="--cover-c1:#0f172a;--cover-c2:#1e3a5f;--cover-accent:#f59e0b;">' +
+							'<span class="book-cover__spine" aria-hidden="true"></span>' +
+							'<div class="book-cover__frame">' +
+								'<span class="book-cover__genre">Continue Reading</span>' +
+								'<span class="book-cover__title">' + escapeHTML(last.storyTitle || '') + '</span>' +
+								'<span class="book-cover__ornament" aria-hidden="true">✦</span>' +
+								'<span class="book-cover__author">' + escapeHTML(last.storyAuthor || '') + '</span>' +
+							'</div>' +
+						'</div>';
+				}
+			}
+			if (detailsBtn && last.storyUrl) {
+				detailsBtn.href = last.storyUrl;
+			}
+			if (bookmarkBtn) {
+				bookmarkBtn.setAttribute('data-story-id', last.storyId);
+				bookmarkBtn.setAttribute('data-story-title', last.storyTitle || '');
+				bookmarkBtn.setAttribute('data-story-url', last.storyUrl || '#');
+				bookmarkBtn.setAttribute('data-story-author', last.storyAuthor || '');
+				updateLibraryBadges();
+			}
+		}
+
+		if (startBtn) {
+			startBtn.href = last.chapterUrl;
+			startBtn.textContent = 'Continue Reading — Ch. ' + (last.chapterNum || '1') + ' →';
+		}
+
+		if (progWrap && progChapLbl && progPctLbl && progBar) {
+			var pct = Math.max(0, Math.min(100, Math.round((last.scrollPct || 0) * 100)));
+			var totalTxt = last.totalChapters ? (' of ' + last.totalChapters) : '';
+			progChapLbl.textContent = (last.chapterTitle || ('Chapter ' + (last.chapterNum || '1'))) + totalTxt;
+			progPctLbl.textContent = pct > 0 ? (pct + '% read') : 'Saved spot';
+			progBar.style.width = Math.max(6, pct) + '%';
+			progWrap.hidden = false;
+		}
+
+		return true;
+	}
+
 	function initContinueReadingUI() {
 		var last = readJSON(KEYS.LAST_READ, null);
+		var progressMap = readJSON(KEYS.STORY_PROGRESS, {});
+		var resumeMode = (window.AmeriStoryConfig && AmeriStoryConfig.resumeMode) || 'swap_hero';
+		var pageType = (window.AmeriStoryConfig && AmeriStoryConfig.pageType) || '';
+
+		// Optional Auto-Redirect on fresh homepage visit when enabled by site owner
+		if (pageType === 'home' && resumeMode === 'auto_redirect' && last && last.chapterUrl) {
+			var hasBrowseParam = window.location.search.indexOf('browse=1') !== -1;
+			var alreadyInSession = false;
+			try {
+				alreadyInSession = Boolean(sessionStorage.getItem('ameristory_session_active'));
+				sessionStorage.setItem('ameristory_session_active', '1');
+			} catch (e) {}
+			if (!hasBrowseParam && !alreadyInSession) {
+				window.location.replace(last.chapterUrl);
+				return;
+			}
+		} else {
+			try {
+				sessionStorage.setItem('ameristory_session_active', '1');
+			} catch (e) {}
+		}
+
 		if (last && last.chapterUrl) {
 			var headerResume = document.getElementById('header-resume-btn');
 			if (headerResume) {
 				headerResume.href = last.chapterUrl;
+				headerResume.textContent = 'Resume Ch. ' + (last.chapterNum || '1') + ' →';
 				headerResume.hidden = false;
 			}
 
+			var mobileResume = document.getElementById('mobile-resume-link');
+			if (mobileResume) {
+				mobileResume.href = last.chapterUrl;
+				mobileResume.textContent = 'Continue: ' + (last.storyTitle || 'Story') + ' (Ch. ' + (last.chapterNum || '1') + ') →';
+				mobileResume.hidden = false;
+			}
+
+			var swappedHero = false;
+			if (pageType === 'home' && resumeMode === 'swap_hero') {
+				swappedHero = personalizeHeroWithLastRead(last);
+			}
+
 			var homeStrip = document.getElementById('home-continue-strip');
-			if (homeStrip) {
+			if (homeStrip && !swappedHero) {
 				var stTitle = document.getElementById('continue-story-title');
 				var chTitle = document.getElementById('continue-chapter-title');
 				var chLink = document.getElementById('continue-chapter-link');
@@ -170,11 +305,26 @@
 			}
 		}
 
+		// Show per-story "Continue Ch. X →" badge on every matching Story Card
+		var storyCards = document.querySelectorAll('.story-card[data-story-id]');
+		storyCards.forEach(function (card) {
+			var sid = card.getAttribute('data-story-id');
+			var prog = progressMap[sid];
+			if (!prog || !prog.chapterUrl) return;
+			var body = card.querySelector('.story-card__body');
+			if (!body || body.querySelector('.story-card__resume')) return;
+
+			var resumeLink = document.createElement('a');
+			resumeLink.className = 'story-card__resume';
+			resumeLink.href = prog.chapterUrl;
+			resumeLink.textContent = 'Continue Ch. ' + (prog.chapterNum || '1') + ' →';
+			body.appendChild(resumeLink);
+		});
+
 		// On Single Story Book Landing Page: highlight read chapters & reveal "Continue Reading"
 		var bookLanding = document.querySelector('[data-story-page-id]');
 		if (bookLanding) {
 			var storyId = bookLanding.getAttribute('data-story-page-id');
-			var progressMap = readJSON(KEYS.STORY_PROGRESS, {});
 			var savedCh = progressMap[storyId];
 			var continueBtn = document.getElementById('book-continue-btn');
 			if (savedCh && savedCh.chapterUrl && continueBtn) {
@@ -338,9 +488,12 @@
 			storyId: storyId,
 			storyTitle: shell.getAttribute('data-story-title'),
 			storyUrl: shell.getAttribute('data-story-url'),
+			storyCover: shell.getAttribute('data-story-cover') || '',
+			storyTagline: shell.getAttribute('data-story-tagline') || '',
 			storyAuthor: shell.getAttribute('data-story-author'),
 			chapterId: chapterId,
 			chapterNum: shell.getAttribute('data-chapter-num'),
+			totalChapters: shell.getAttribute('data-total-chapters') || '',
 			chapterTitle: shell.getAttribute('data-chapter-title'),
 			chapterUrl: shell.getAttribute('data-chapter-url'),
 			updatedAt: Date.now(),

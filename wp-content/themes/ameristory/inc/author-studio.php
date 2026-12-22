@@ -162,6 +162,15 @@ function ameristory_render_setup_page() {
 			$notice  = sprintf( 'Removed %d sample items cleanly.', $removed );
 		}
 	}
+
+	if ( isset( $_POST['ameristory_resume_action'], $_POST['ameristory_resume_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ameristory_resume_nonce'] ) ), 'ameristory_resume_settings' ) ) {
+		$mode = isset( $_POST['ameristory_resume_mode'] ) ? sanitize_key( wp_unslash( $_POST['ameristory_resume_mode'] ) ) : 'swap_hero';
+		if ( in_array( $mode, array( 'swap_hero', 'auto_redirect', 'banner' ), true ) ) {
+			update_option( 'ameristory_resume_mode', $mode );
+			$notice = __( 'Returning reader cache behavior saved!', 'ameristory' );
+		}
+	}
+	$resume_mode = get_option( 'ameristory_resume_mode', 'swap_hero' );
 	?>
 	<div class="wrap" style="max-width:780px;">
 		<h1><?php esc_html_e( 'AmeriStory — US Fiction Platform Setup', 'ameristory' ); ?></h1>
@@ -181,6 +190,33 @@ function ameristory_render_setup_page() {
 				<a class="button" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=story' ) ); ?>"><?php esc_html_e( '+ Create New Story in Admin', 'ameristory' ); ?></a>
 				<a class="button" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=chapter' ) ); ?>"><?php esc_html_e( '+ Write New Chapter in Admin', 'ameristory' ); ?></a>
 			</p>
+		</div>
+
+		<div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;margin-top:20px;">
+			<h2 style="margin-top:0;"><?php esc_html_e( 'Returning Reader Cache (Per-Visitor Resume)', 'ameristory' ); ?></h2>
+			<p style="color:#475569;">
+				<?php esc_html_e( 'Each reader’s browser automatically remembers the exact story, chapter, and scroll position they left off (e.g. Reader 1 sees Story A Ch. 2; Reader 2 sees Story B Ch. 4). Choose what happens when a returning reader opens your homepage:', 'ameristory' ); ?>
+			</p>
+			<form method="post" style="margin-top:14px;">
+				<?php wp_nonce_field( 'ameristory_resume_settings', 'ameristory_resume_nonce' ); ?>
+				<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+					<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+						<input type="radio" name="ameristory_resume_mode" value="swap_hero" <?php checked( $resume_mode, 'swap_hero' ); ?> style="margin-top:3px;" />
+						<span><strong><?php esc_html_e( 'Personalize Homepage Spotlight (Recommended):', 'ameristory' ); ?></strong> <?php esc_html_e( 'Automatically replace the main Hero book on the homepage with that reader’s last-read story and a "Continue Reading — Ch. X" button.', 'ameristory' ); ?></span>
+					</label>
+					<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+						<input type="radio" name="ameristory_resume_mode" value="auto_redirect" <?php checked( $resume_mode, 'auto_redirect' ); ?> style="margin-top:3px;" />
+						<span><strong><?php esc_html_e( 'Auto-Open Last Read Chapter:', 'ameristory' ); ?></strong> <?php esc_html_e( 'When a returning reader opens the homepage in a new session, jump straight to the exact chapter and paragraph they left off (clicking Home inside a chapter still lets them browse).', 'ameristory' ); ?></span>
+					</label>
+					<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+						<input type="radio" name="ameristory_resume_mode" value="banner" <?php checked( $resume_mode, 'banner' ); ?> style="margin-top:3px;" />
+						<span><strong><?php esc_html_e( 'Continue Reading Bar Only:', 'ameristory' ); ?></strong> <?php esc_html_e( 'Keep the Admin Featured Spotlight fixed and show a "Continue Reading" bar at the top of the page.', 'ameristory' ); ?></span>
+					</label>
+				</div>
+				<button type="submit" name="ameristory_resume_action" value="save" class="button button-primary">
+					<?php esc_html_e( 'Save Reader Cache Mode', 'ameristory' ); ?>
+				</button>
+			</form>
 		</div>
 
 		<div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;margin-top:20px;">

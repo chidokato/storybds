@@ -114,39 +114,47 @@ $genres = get_terms(
 	$hero_genres   = get_the_terms( $hero_id, 'story_genre' );
 	$first_ch      = ameristory_get_first_chapter( $hero_id );
 ?>
-<section class="hero-spotlight">
+<section class="hero-spotlight" id="hero-spotlight" data-default-story-id="<?php echo esc_attr( $hero_id ); ?>">
 	<div class="container hero-spotlight__grid">
-		<div class="hero-spotlight__cover-wrap">
-			<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>" class="hero-spotlight__cover-link">
+		<div class="hero-spotlight__cover-wrap" id="hero-cover-wrap">
+			<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>" class="hero-spotlight__cover-link" id="hero-cover-link">
 				<?php ameristory_render_book_cover( $hero_id, 'hero' ); ?>
 			</a>
 		</div>
 
 		<div class="hero-spotlight__content">
-			<div class="hero-spotlight__badges">
-				<span class="pill pill--accent"><?php esc_html_e( 'Featured Spotlight', 'ameristory' ); ?></span>
-				<span class="pill <?php echo esc_attr( $hero_status['class'] ); ?>"><?php echo esc_html( $hero_status['label'] ); ?></span>
-				<span class="pill"><?php echo esc_html( $hero_rating ); ?></span>
+			<div class="hero-spotlight__badges" id="hero-badges">
+				<span class="pill pill--accent" id="hero-primary-pill"><?php esc_html_e( 'Featured Spotlight', 'ameristory' ); ?></span>
+				<span class="pill <?php echo esc_attr( $hero_status['class'] ); ?>" id="hero-status-pill"><?php echo esc_html( $hero_status['label'] ); ?></span>
+				<span class="pill" id="hero-rating-pill"><?php echo esc_html( $hero_rating ); ?></span>
 				<?php if ( ! empty( $hero_genres ) && ! is_wp_error( $hero_genres ) ) : ?>
-					<a href="<?php echo esc_url( get_term_link( $hero_genres[0] ) ); ?>" class="pill pill--link">
+					<a href="<?php echo esc_url( get_term_link( $hero_genres[0] ) ); ?>" class="pill pill--link" id="hero-genre-pill">
 						<?php echo esc_html( $hero_genres[0]->name ); ?>
 					</a>
 				<?php endif; ?>
 			</div>
 
 			<h1 class="hero-spotlight__title">
-				<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>"><?php echo esc_html( get_the_title( $hero_id ) ); ?></a>
+				<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>" id="hero-title-link"><?php echo esc_html( get_the_title( $hero_id ) ); ?></a>
 			</h1>
 
-			<p class="hero-spotlight__author"><?php echo esc_html( 'By ' . $hero_author ); ?></p>
+			<p class="hero-spotlight__author" id="hero-author"><?php echo esc_html( 'By ' . $hero_author ); ?></p>
 
 			<?php if ( $hero_tagline ) : ?>
-				<p class="hero-spotlight__hook"><?php echo esc_html( $hero_tagline ); ?></p>
+				<p class="hero-spotlight__hook" id="hero-hook"><?php echo esc_html( $hero_tagline ); ?></p>
 			<?php else : ?>
-				<p class="hero-spotlight__hook"><?php echo esc_html( wp_trim_words( get_the_excerpt( $hero_id ), 32 ) ); ?></p>
+				<p class="hero-spotlight__hook" id="hero-hook"><?php echo esc_html( wp_trim_words( get_the_excerpt( $hero_id ), 32 ) ); ?></p>
 			<?php endif; ?>
 
-			<div class="hero-spotlight__stats">
+			<div class="hero-resume-progress" id="hero-resume-progress" hidden>
+				<div class="hero-resume-progress__meta">
+					<strong id="hero-resume-chapter-label"></strong>
+					<span id="hero-resume-pct-label"></span>
+				</div>
+				<div class="hero-resume-progress__track"><span id="hero-resume-progress-bar"></span></div>
+			</div>
+
+			<div class="hero-spotlight__stats" id="hero-stats">
 				<div>
 					<strong><?php echo esc_html( number_format( $hero_chapters ) ); ?></strong>
 					<span><?php echo esc_html( _n( 'Chapter', 'Chapters', $hero_chapters, 'ameristory' ) ); ?></span>
@@ -163,14 +171,14 @@ $genres = get_terms(
 
 			<div class="hero-spotlight__actions">
 				<?php if ( $first_ch ) : ?>
-					<a href="<?php echo esc_url( get_permalink( $first_ch->ID ) ); ?>" class="btn btn--primary btn--lg">
+					<a href="<?php echo esc_url( get_permalink( $first_ch->ID ) ); ?>" class="btn btn--primary btn--lg" id="hero-start-btn">
 						<?php esc_html_e( 'Start Reading — Ch. 1', 'ameristory' ); ?>
 					</a>
 				<?php endif; ?>
-				<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>" class="btn btn--outline btn--lg">
+				<a href="<?php echo esc_url( get_permalink( $hero_id ) ); ?>" class="btn btn--outline btn--lg" id="hero-details-btn">
 					<?php esc_html_e( 'Book Details & Chapters', 'ameristory' ); ?>
 				</a>
-				<button type="button" class="btn btn--ghost btn--lg js-bookmark-story"
+				<button type="button" class="btn btn--ghost btn--lg js-bookmark-story" id="hero-bookmark-btn"
 					data-story-id="<?php echo esc_attr( $hero_id ); ?>"
 					data-story-title="<?php echo esc_attr( get_the_title( $hero_id ) ); ?>"
 					data-story-url="<?php echo esc_url( get_permalink( $hero_id ) ); ?>"

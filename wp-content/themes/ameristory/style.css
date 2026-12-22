@@ -830,6 +830,68 @@ html[data-theme="dark"] .genre-pill:hover {
 	font-weight: 500;
 }
 
+.story-card__resume {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 10px;
+	padding: 5px 11px;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent-ink);
+	font-size: 12px;
+	font-weight: 700;
+	align-self: flex-start;
+}
+
+.story-card__resume:hover {
+	background: var(--accent);
+	color: #ffffff;
+}
+
+.hero-resume-progress {
+	max-width: 440px;
+	margin: 0 0 20px;
+	padding: 12px 15px;
+	border-radius: var(--radius-md);
+	background: var(--bg-elevated);
+	border: 1px solid var(--border);
+}
+
+.hero-resume-progress__meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	font-size: 13px;
+	margin-bottom: 8px;
+}
+
+.hero-resume-progress__meta span {
+	color: var(--accent-ink);
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.hero-resume-progress__track {
+	height: 6px;
+	background: var(--bg-subtle);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.hero-resume-progress__track span {
+	display: block;
+	height: 100%;
+	background: var(--accent);
+	border-radius: 999px;
+}
+
+.site-nav__resume {
+	background: var(--accent-soft);
+	color: var(--accent-ink) !important;
+	margin-top: 6px;
+}
+
 /* Latest Chapter Releases Feed */
 .updates-list {
 	background: var(--bg-elevated);
