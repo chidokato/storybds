@@ -532,33 +532,70 @@
 	}
 
 	/* ------------------------------------------------------------------
-	 * 8. Lightweight View Tracking Ping
+	 * 8. Unified Visit, Unique Reader & Location Analytics Ping
 	 * ------------------------------------------------------------------ */
 	function initViewTracking() {
 		if (!window.AmeriStoryConfig || !AmeriStoryConfig.ajaxUrl) return;
-		var target = document.querySelector('[data-track-post-id]');
-		if (!target) return;
+		if (navigator.webdriver) return;
 
-		var postId = target.getAttribute('data-track-post-id');
-		if (!postId) return;
+		var pageType = AmeriStoryConfig.pageType || 'other';
+		var postId = AmeriStoryConfig.postId || 0;
+		var storyId = AmeriStoryConfig.storyId || 0;
 
-		// Avoid duplicate increment on page refresh in same session
-		var sessionKey = 'ameristory_viewed_' + postId;
+		// Avoid duplicate increment on page refresh in same session tab
+		var sessionKey = 'ameristory_pv_' + pageType + '_' + postId + '_' + window.location.pathname;
 		try {
 			if (sessionStorage.getItem(sessionKey)) return;
 			sessionStorage.setItem(sessionKey, '1');
 		} catch (e) {}
 
+		var now = new Date();
+		var todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+		var monthStr = todayStr.slice(0, 7);
+
+		var uDay = 0;
+		var uMonth = 0;
+		var uAll = 0;
+		try {
+			if (localStorage.getItem('ameristory_uv_day') !== todayStr) {
+				uDay = 1;
+				localStorage.setItem('ameristory_uv_day', todayStr);
+			}
+			if (localStorage.getItem('ameristory_uv_month') !== monthStr) {
+				uMonth = 1;
+				localStorage.setItem('ameristory_uv_month', monthStr);
+			}
+			if (!localStorage.getItem('ameristory_uv_all')) {
+				uAll = 1;
+				localStorage.setItem('ameristory_uv_all', '1');
+			}
+		} catch (e) {
+			uDay = 1;
+		}
+
+		var tz = '';
+		try {
+			tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+		} catch (e) {}
+
 		var body = new URLSearchParams();
-		body.append('action', 'ameristory_track_view');
+		body.append('action', 'ameristory_track_visit');
 		body.append('nonce', AmeriStoryConfig.nonce);
-		body.append('post_id', postId);
+		body.append('page_type', pageType);
+		body.append('post_id', String(postId));
+		body.append('story_id', String(storyId));
+		body.append('u_day', String(uDay));
+		body.append('u_month', String(uMonth));
+		body.append('u_all', String(uAll));
+		body.append('tz', tz);
+		body.append('ref', document.referrer || '');
 
 		fetch(AmeriStoryConfig.ajaxUrl, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: body.toString(),
-			credentials: 'same-origin'
+			credentials: 'same-origin',
+			keepalive: true
 		}).catch(function () {});
 	}
 

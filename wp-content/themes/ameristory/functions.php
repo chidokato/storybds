@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.2' );
+define( 'AMERISTORY_VERSION', '1.0.3' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 
@@ -19,6 +19,7 @@ require_once AMERISTORY_DIR . '/inc/post-types.php';
 require_once AMERISTORY_DIR . '/inc/template-tags.php';
 require_once AMERISTORY_DIR . '/inc/author-studio.php';
 require_once AMERISTORY_DIR . '/inc/auto-publish-api.php';
+require_once AMERISTORY_DIR . '/inc/analytics.php';
 
 /**
  * Theme Setup.
@@ -143,6 +144,8 @@ function ameristory_enqueue_assets() {
 		true
 	);
 
+	$track_ctx = ameristory_get_tracking_context();
+
 	wp_localize_script(
 		'ameristory-app',
 		'AmeriStoryConfig',
@@ -151,6 +154,9 @@ function ameristory_enqueue_assets() {
 			'nonce'      => wp_create_nonce( 'ameristory_public_nonce' ),
 			'homeUrl'    => home_url( '/' ),
 			'libraryUrl' => home_url( '/library/' ),
+			'pageType'   => $track_ctx['pageType'],
+			'postId'     => $track_ctx['postId'],
+			'storyId'    => $track_ctx['storyId'],
 		)
 	);
 
@@ -180,41 +186,6 @@ function ameristory_early_theme_script() {
 	<?php
 }
 add_action( 'wp_head', 'ameristory_early_theme_script', 1 );
-
-/**
- * AJAX View Counter for Stories & Chapters (cache-friendly).
- */
-function ameristory_ajax_track_view() {
-	check_ajax_referer( 'ameristory_public_nonce', 'nonce' );
-
-	$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
-	if ( ! $post_id ) {
-		wp_send_json_error();
-	}
-
-	$post = get_post( $post_id );
-	if ( ! $post || ! in_array( $post->post_type, array( 'story', 'chapter' ), true ) ) {
-		wp_send_json_error();
-	}
-
-	if ( 'story' === $post->post_type ) {
-		$views = (int) get_post_meta( $post_id, '_story_views', true ) + 1;
-		update_post_meta( $post_id, '_story_views', $views );
-	} elseif ( 'chapter' === $post->post_type ) {
-		$ch_views = (int) get_post_meta( $post_id, '_chapter_views', true ) + 1;
-		update_post_meta( $post_id, '_chapter_views', $ch_views );
-
-		$story_id = (int) get_post_meta( $post_id, '_story_id', true );
-		if ( $story_id ) {
-			$st_views = (int) get_post_meta( $story_id, '_story_views', true ) + 1;
-			update_post_meta( $story_id, '_story_views', $st_views );
-		}
-	}
-
-	wp_send_json_success();
-}
-add_action( 'wp_ajax_ameristory_track_view', 'ameristory_ajax_track_view' );
-add_action( 'wp_ajax_nopriv_ameristory_track_view', 'ameristory_ajax_track_view' );
 
 /**
  * Enhance Story Archive, Taxonomy & Search Queries with Status & Sort Filters.
