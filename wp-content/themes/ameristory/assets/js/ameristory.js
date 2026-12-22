@@ -48,9 +48,19 @@
 		var mobileBtn = document.getElementById('mobile-menu-btn');
 		var siteNav = document.getElementById('site-nav');
 		if (mobileBtn && siteNav) {
-			mobileBtn.addEventListener('click', function () {
+			mobileBtn.addEventListener('click', function (e) {
+				e.stopPropagation();
 				var open = siteNav.classList.toggle('is-open');
 				mobileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			});
+			siteNav.addEventListener('click', function (e) {
+				e.stopPropagation();
+			});
+			document.addEventListener('click', function () {
+				if (siteNav.classList.contains('is-open')) {
+					siteNav.classList.remove('is-open');
+					mobileBtn.setAttribute('aria-expanded', 'false');
+				}
 			});
 		}
 
@@ -361,8 +371,10 @@
 			writeJSON(KEYS.READ_CHAPTERS, readMap);
 		}
 
-		// Scroll Progress Bar + Periodic Scroll Position Persistence
+		// Scroll Progress Bar + Smart Topbar Auto-Hide + Scroll Position Persistence
 		var progressBar = document.getElementById('reader-progress-bar');
+		var topbar = document.querySelector('.reader-topbar');
+		var lastScrollY = window.scrollY || 0;
 		var saveTimer = null;
 		window.addEventListener('scroll', function () {
 			var scrollTop = window.scrollY || document.documentElement.scrollTop;
@@ -371,6 +383,18 @@
 			if (progressBar) {
 				progressBar.style.width = (pct * 100).toFixed(1) + '%';
 			}
+
+			if (topbar && (!drawer || drawer.hidden)) {
+				if (scrollTop < 64) {
+					topbar.classList.remove('is-hidden');
+				} else if (scrollTop - lastScrollY > 12 && scrollTop > 110) {
+					topbar.classList.add('is-hidden');
+				} else if (lastScrollY - scrollTop > 10) {
+					topbar.classList.remove('is-hidden');
+				}
+			}
+			lastScrollY = scrollTop;
+
 			clearTimeout(saveTimer);
 			saveTimer = setTimeout(function () {
 				record.scrollPct = Number(pct.toFixed(3));

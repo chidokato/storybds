@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.1' );
+define( 'AMERISTORY_VERSION', '1.0.2' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 

@@ -43,6 +43,12 @@ $genres    = get_terms(
 		</div>
 
 		<nav class="site-nav" id="site-nav" aria-label="<?php esc_attr_e( 'Main Navigation', 'ameristory' ); ?>">
+			<form role="search" method="get" class="mobile-nav-search" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+				<input type="hidden" name="post_type" value="story" />
+				<svg class="header-search__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+				<input type="search" name="s" class="mobile-nav-search__input" placeholder="<?php esc_attr_e( 'Search stories, tropes...', 'ameristory' ); ?>" value="<?php echo esc_attr( get_search_query() ); ?>" aria-label="<?php esc_attr_e( 'Search stories', 'ameristory' ); ?>" />
+			</form>
+
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="site-nav__link <?php echo is_front_page() ? 'is-active' : ''; ?>">
 				<?php esc_html_e( 'Discover', 'ameristory' ); ?>
 			</a>
