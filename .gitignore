@@ -1,0 +1,10 @@
+# WordPress environment-specific files (never overwrite production Hostinger config)
+wp-config.php
+.htaccess
+
+# Uploads, temporary upgrades & caches
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/cache/
+wp-content/backup-db/
+wp-content/backups/
