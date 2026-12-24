@@ -527,6 +527,7 @@ function ameristory_ajax_track_visit() {
 		$unique_alltime
 	);
 	$wpdb->query( $sql );
+	delete_transient( 'ameristory_footer_traffic_cache' );
 
 	wp_send_json_success(
 		array(
@@ -587,6 +588,44 @@ function ameristory_get_period_totals( $where_sql = '1=1', $params = array() ) {
 		'unique_month'   => 0,
 		'unique_alltime' => 0,
 	);
+}
+
+/**
+ * Lightweight cached summary of Monthly Views & Total Website Views for the site footer.
+ */
+function ameristory_get_public_traffic_summary() {
+	$cached = get_transient( 'ameristory_footer_traffic_cache' );
+	if ( is_array( $cached ) && isset( $cached['month_views'], $cached['total_views'] ) ) {
+		return $cached;
+	}
+
+	ameristory_maybe_install_analytics_table();
+	global $wpdb;
+
+	$month_str = current_time( 'Y-m' );
+	$month_tot = ameristory_get_period_totals( 'stat_month = %s', array( $month_str ) );
+	$all_tot   = ameristory_get_period_totals();
+
+	// Also include existing story read counts recorded prior to analytics table activation
+	$story_views_sum = (int) $wpdb->get_var(
+		"SELECT COALESCE(SUM(CAST(pm.meta_value AS UNSIGNED)), 0)
+		FROM {$wpdb->postmeta} pm
+		INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+		WHERE pm.meta_key = '_story_views' AND p.post_type = 'story' AND p.post_status = 'publish'"
+	);
+
+	$total_views = max( (int) $all_tot['views'], $story_views_sum );
+	$month_views = (int) $month_tot['views'];
+	if ( 0 === $month_views && $total_views > 0 && 0 === (int) $all_tot['views'] ) {
+		$month_views = $total_views;
+	}
+
+	$summary = array(
+		'month_views' => $month_views,
+		'total_views' => $total_views,
+	);
+	set_transient( 'ameristory_footer_traffic_cache', $summary, 120 );
+	return $summary;
 }
 
 /**

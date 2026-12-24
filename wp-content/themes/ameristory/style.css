@@ -301,6 +301,8 @@ html[data-theme="dark"] .site-header {
 	font-weight: 800;
 	font-size: 22px;
 	letter-spacing: -0.02em;
+	white-space: nowrap;
+	flex-shrink: 0;
 }
 
 .site-brand__mark {
@@ -311,14 +313,15 @@ html[data-theme="dark"] .site-header {
 .site-nav {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 4px;
+	flex-shrink: 0;
 }
 
 .site-nav__link {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	padding: 8px 13px;
+	padding: 8px 12px;
 	border-radius: 999px;
 	font-size: 14px;
 	font-weight: 600;
@@ -327,6 +330,7 @@ html[data-theme="dark"] .site-header {
 	border: 0;
 	cursor: pointer;
 	font-family: inherit;
+	white-space: nowrap;
 }
 
 .site-nav__link:hover,
@@ -406,7 +410,7 @@ html[data-theme="dark"] .site-header {
 }
 
 .header-search__input {
-	width: 210px;
+	width: 190px;
 	padding: 8px 12px 8px 34px;
 	border-radius: 999px;
 	border: 1px solid var(--border);
@@ -419,7 +423,7 @@ html[data-theme="dark"] .site-header {
 
 .header-search__input:focus {
 	outline: none;
-	width: 255px;
+	width: 225px;
 	border-color: var(--accent);
 }
 
@@ -444,7 +448,8 @@ html[data-theme="light"] .icon-sun { display: none; }
 html[data-theme="dark"] .icon-moon { display: none; }
 
 .mobile-menu-btn,
-.mobile-nav-search {
+.mobile-nav-search,
+.site-nav__resume {
 	display: none;
 }
 
@@ -1982,6 +1987,42 @@ html[data-theme="dark"] .genre-pill:hover {
 	margin: 12px 0 0;
 }
 
+.site-footer__stats {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin-top: 16px;
+}
+
+.footer-stat {
+	padding: 10px 12px;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	border: 1px solid var(--border);
+}
+
+.footer-stat__label {
+	display: block;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--ink-muted);
+	margin-bottom: 2px;
+}
+
+.footer-stat__value {
+	font-size: 17px;
+	font-weight: 800;
+	color: var(--ink);
+}
+
+.footer-stat__value small {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--ink-muted);
+}
+
 .site-footer__heading {
 	font-size: 13px;
 	text-transform: uppercase;
@@ -2019,6 +2060,19 @@ html[data-theme="dark"] .genre-pill:hover {
 /* ==========================================================================
    10. Responsive Breakpoints (Tablet & Mobile-First Reading)
    ========================================================================== */
+@media (max-width: 1140px) {
+	.site-header__inner {
+		gap: 12px;
+	}
+	.site-nav__link {
+		padding: 7px 10px;
+		font-size: 13.5px;
+	}
+	.header-search__input {
+		width: 145px;
+	}
+}
+
 @media (max-width: 980px) {
 	.story-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2031,8 +2085,8 @@ html[data-theme="dark"] .genre-pill:hover {
 	.site-footer__grid {
 		grid-template-columns: repeat(2, 1fr);
 	}
-	.header-search__input {
-		width: 165px;
+	.header-search {
+		display: none;
 	}
 }
 
@@ -2089,6 +2143,9 @@ html[data-theme="dark"] .genre-pill:hover {
 		border-radius: var(--radius-sm);
 		justify-content: space-between;
 		width: 100%;
+	}
+	.site-nav__resume {
+		display: flex;
 	}
 	.site-nav__dropdown-menu {
 		position: static;

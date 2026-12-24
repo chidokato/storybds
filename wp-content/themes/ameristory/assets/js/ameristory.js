@@ -283,8 +283,12 @@
 
 			var mobileResume = document.getElementById('mobile-resume-link');
 			if (mobileResume) {
+				var shortTitle = (last.storyTitle || 'Story');
+				if (shortTitle.length > 28) {
+					shortTitle = shortTitle.slice(0, 28).trim() + '…';
+				}
 				mobileResume.href = last.chapterUrl;
-				mobileResume.textContent = 'Continue: ' + (last.storyTitle || 'Story') + ' (Ch. ' + (last.chapterNum || '1') + ') →';
+				mobileResume.textContent = 'Continue: ' + shortTitle + ' (Ch. ' + (last.chapterNum || '1') + ') →';
 				mobileResume.hidden = false;
 			}
 

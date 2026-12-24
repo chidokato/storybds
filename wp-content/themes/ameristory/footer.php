@@ -62,6 +62,21 @@ $genres    = get_terms(
 			<p class="site-footer__note">
 				<?php esc_html_e( 'Your reading progress, font preferences, and personal library save automatically in your browser—no account required to start reading.', 'ameristory' ); ?>
 			</p>
+			<?php
+			if ( function_exists( 'ameristory_get_public_traffic_summary' ) ) :
+				$traffic = ameristory_get_public_traffic_summary();
+			?>
+			<div class="site-footer__stats" aria-label="<?php esc_attr_e( 'Website View Statistics', 'ameristory' ); ?>">
+				<div class="footer-stat">
+					<span class="footer-stat__label"><?php esc_html_e( 'This Month', 'ameristory' ); ?></span>
+					<strong class="footer-stat__value"><?php echo esc_html( number_format( (int) $traffic['month_views'] ) ); ?> <small><?php esc_html_e( 'views', 'ameristory' ); ?></small></strong>
+				</div>
+				<div class="footer-stat">
+					<span class="footer-stat__label"><?php esc_html_e( 'Total Views', 'ameristory' ); ?></span>
+					<strong class="footer-stat__value"><?php echo esc_html( number_format( (int) $traffic['total_views'] ) ); ?> <small><?php esc_html_e( 'views', 'ameristory' ); ?></small></strong>
+				</div>
+			</div>
+			<?php endif; ?>
 		</div>
 	</div>
 
