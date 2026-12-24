@@ -747,7 +747,10 @@
 		body.append('tz', tz);
 		body.append('ref', document.referrer || '');
 
-		fetch(AmeriStoryConfig.ajaxUrl, {
+		var endpoint = AmeriStoryConfig.trackUrl || AmeriStoryConfig.ajaxUrl;
+		if (!endpoint) return;
+
+		fetch(endpoint, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: body.toString(),

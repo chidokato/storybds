@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.7' );
+define( 'AMERISTORY_VERSION', '1.0.8' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 
@@ -158,6 +158,7 @@ function ameristory_enqueue_assets() {
 		'AmeriStoryConfig',
 		array(
 			'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+			'trackUrl'   => rest_url( 'story-auto/v1/visit' ),
 			'nonce'      => wp_create_nonce( 'ameristory_public_nonce' ),
 			'homeUrl'    => home_url( '/' ),
 			'libraryUrl' => home_url( '/library/' ),

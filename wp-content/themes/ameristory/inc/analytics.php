@@ -542,6 +542,36 @@ add_action( 'wp_ajax_ameristory_track_view', 'ameristory_ajax_track_visit' );
 add_action( 'wp_ajax_nopriv_ameristory_track_view', 'ameristory_ajax_track_visit' );
 
 /**
+ * Register public REST route /wp-json/story-auto/v1/visit so front-end view tracking
+ * never hits /wp-admin/admin-ajax.php (prevents Hostinger /wp-admin/ 429 rate limits).
+ */
+function ameristory_register_visit_rest_route() {
+	register_rest_route(
+		'story-auto/v1',
+		'/visit',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'ameristory_rest_track_visit',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+add_action( 'rest_api_init', 'ameristory_register_visit_rest_route' );
+
+function ameristory_rest_track_visit( WP_REST_Request $request ) {
+	$params = $request->get_json_params();
+	if ( empty( $params ) || ! is_array( $params ) ) {
+		$params = $request->get_body_params();
+	}
+	foreach ( array( 'nonce', 'page_type', 'post_id', 'story_id', 'u_day', 'u_month', 'u_all', 'tz', 'ref' ) as $k ) {
+		if ( isset( $params[ $k ] ) && ! isset( $_POST[ $k ] ) ) {
+			$_POST[ $k ] = $params[ $k ];
+		}
+	}
+	ameristory_ajax_track_visit();
+}
+
+/**
  * Optional Google Analytics 4 (GA4) snippet when Measurement ID is configured.
  */
 function ameristory_output_ga4_snippet() {
