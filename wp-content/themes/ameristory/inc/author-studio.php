@@ -170,6 +170,14 @@ function ameristory_render_setup_page() {
 			$notice = __( 'Returning reader cache behavior saved!', 'ameristory' );
 		}
 	}
+
+	if ( isset( $_POST['ameristory_cleanup_action'], $_POST['ameristory_cleanup_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ameristory_cleanup_nonce'] ) ), 'ameristory_cleanup_covers' ) ) {
+		$delete_marked = ! empty( $_POST['delete_marked_vn_story'] );
+		$delete_test   = ! empty( $_POST['delete_vn_test_episodes'] );
+		$apply_covers  = ! empty( $_POST['apply_new_covers'] );
+		$report        = ameristory_run_cleanup_and_covers( $delete_marked, $delete_test, $apply_covers );
+		$notice        = $report;
+	}
 	$resume_mode = get_option( 'ameristory_resume_mode', 'swap_hero' );
 	?>
 	<div class="wrap" style="max-width:780px;">
@@ -190,6 +198,45 @@ function ameristory_render_setup_page() {
 				<a class="button" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=story' ) ); ?>"><?php esc_html_e( '+ Create New Story in Admin', 'ameristory' ); ?></a>
 				<a class="button" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=chapter' ) ); ?>"><?php esc_html_e( '+ Write New Chapter in Admin', 'ameristory' ); ?></a>
 			</p>
+		</div>
+
+		<div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;margin-top:20px;">
+			<h2 style="margin-top:0;"><?php esc_html_e( 'Story Cleanup & Bespoke 2:3 Cover Replacer', 'ameristory' ); ?></h2>
+			<p style="color:#475569;">
+				<?php esc_html_e( 'Remove the marked story and replace all generic/bordered covers with custom 800×1200 (2:3) cinematic covers tailored to each story:', 'ameristory' ); ?>
+			</p>
+			<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 18px;">
+				<?php
+				$cover_previews = ameristory_get_bundled_cover_map();
+				foreach ( $cover_previews as $cp ) :
+					$thumb_url = get_template_directory_uri() . '/assets/covers/' . $cp['file'];
+				?>
+					<div style="text-align:center;">
+						<img src="<?php echo esc_url( $thumb_url ); ?>" alt="<?php echo esc_attr( $cp['title'] ); ?>" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" />
+						<div style="font-size:11.5px;font-weight:600;margin-top:5px;color:#1e293b;"><?php echo esc_html( $cp['title'] ); ?></div>
+					</div>
+				<?php endforeach; ?>
+			</div>
+			<form method="post">
+				<?php wp_nonce_field( 'ameristory_cleanup_covers', 'ameristory_cleanup_nonce' ); ?>
+				<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+					<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+						<input type="checkbox" name="delete_marked_vn_story" value="1" checked />
+						<span><?php esc_html_e( 'Delete marked story: "Bí Mật Dưới Lớp Vữa Trắng" (and all its chapters)', 'ameristory' ); ?></span>
+					</label>
+					<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+						<input type="checkbox" name="apply_new_covers" value="1" checked />
+						<span><?php esc_html_e( 'Replace 5 covers with the new 2:3 cinematic images above (The Forgotten Medal, The Golden Heirloom Betrayal, The Heirloom Betrayal, The Golden-Year Eviction, The Golden Trust Betrayal)', 'ameristory' ); ?></span>
+					</label>
+					<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+						<input type="checkbox" name="delete_vn_test_episodes" value="1" />
+						<span><?php esc_html_e( 'Also remove old Vietnamese test episodes ("Bất Động Sản Sài Gòn – Giá Tốt...")', 'ameristory' ); ?></span>
+					</label>
+				</div>
+				<button type="submit" name="ameristory_cleanup_action" value="apply" class="button button-primary">
+					<?php esc_html_e( 'Apply Cleanup & Update All 5 Covers Now', 'ameristory' ); ?>
+				</button>
+			</form>
 		</div>
 
 		<div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;margin-top:20px;">
@@ -457,4 +504,194 @@ function ameristory_remove_demo_stories() {
 		++$removed;
 	}
 	return $removed;
+}
+
+/**
+ * Mapping between live stories and bundled 800x1200 (2:3) custom covers.
+ */
+function ameristory_get_bundled_cover_map() {
+	return array(
+		array(
+			'id'    => 103,
+			'slug'  => 'the-forgotten-medal',
+			'title' => 'The Forgotten Medal',
+			'file'  => 'cover-103-forgotten-medal.webp',
+		),
+		array(
+			'id'    => 97,
+			'slug'  => 'the-golden-heirloom-betrayal',
+			'title' => 'The Golden Heirloom Betrayal',
+			'file'  => 'cover-97-golden-heirloom-betrayal.webp',
+		),
+		array(
+			'id'    => 91,
+			'slug'  => 'the-heirloom-betrayal',
+			'title' => 'The Heirloom Betrayal',
+			'file'  => 'cover-91-heirloom-betrayal.webp',
+		),
+		array(
+			'id'    => 81,
+			'slug'  => 'the-golden-year-eviction',
+			'title' => 'The Golden-Year Eviction',
+			'file'  => 'cover-81-golden-year-eviction.webp',
+		),
+		array(
+			'id'    => 71,
+			'slug'  => 'the-golden-trust-betrayal',
+			'title' => 'The Golden Trust Betrayal',
+			'file'  => 'cover-71-golden-trust-betrayal.webp',
+		),
+	);
+}
+
+/**
+ * Delete a story along with all its linked chapters.
+ */
+function ameristory_delete_story_and_chapters( $story_id ) {
+	$story_id = absint( $story_id );
+	if ( ! $story_id ) {
+		return 0;
+	}
+	$chapters = get_posts(
+		array(
+			'post_type'      => 'chapter',
+			'posts_per_page' => -1,
+			'post_status'    => 'any',
+			'meta_query'     => array(
+				array(
+					'key'   => '_story_id',
+					'value' => $story_id,
+				),
+			),
+		)
+	);
+	$count = 0;
+	foreach ( $chapters as $ch ) {
+		wp_delete_post( $ch->ID, true );
+		++$count;
+	}
+	wp_delete_post( $story_id, true );
+	return $count + 1;
+}
+
+/**
+ * Execute 1-click Story Cleanup & Cover Replacement in WP Admin.
+ */
+function ameristory_run_cleanup_and_covers( $delete_marked, $delete_test, $apply_covers ) {
+	$messages = array();
+
+	if ( $delete_marked ) {
+		$targets = get_posts(
+			array(
+				'post_type'      => 'story',
+				'posts_per_page' => -1,
+				'post_status'    => 'any',
+				'name'           => 'bi-mat-duoi-lop-vua-trang',
+			)
+		);
+		if ( empty( $targets ) ) {
+			$all_st = get_posts(
+				array(
+					'post_type'      => 'story',
+					'posts_per_page' => -1,
+					'post_status'    => 'any',
+				)
+			);
+			foreach ( $all_st as $st ) {
+				if ( false !== stripos( $st->post_title, 'Bí Mật Dưới Lớp Vữa Trắng' ) ) {
+					$targets[] = $st;
+				}
+			}
+		}
+		$deleted_items = 0;
+		foreach ( $targets as $t ) {
+			$deleted_items += ameristory_delete_story_and_chapters( $t->ID );
+		}
+		$messages[] = $deleted_items > 0
+			? sprintf( 'Deleted "Bí Mật Dưới Lớp Vữa Trắng" (%d posts/chapters removed).', $deleted_items )
+			: '"Bí Mật Dưới Lớp Vữa Trắng" was already removed.';
+	}
+
+	if ( $delete_test ) {
+		$all_st = get_posts(
+			array(
+				'post_type'      => 'story',
+				'posts_per_page' => -1,
+				'post_status'    => 'any',
+			)
+		);
+		$vn_removed = 0;
+		foreach ( $all_st as $st ) {
+			if ( false !== stripos( $st->post_title, 'Bất Động Sản Sài Gòn' ) ) {
+				$vn_removed += ameristory_delete_story_and_chapters( $st->ID );
+			}
+		}
+		$messages[] = sprintf( 'Removed %d Vietnamese test posts/chapters.', $vn_removed );
+	}
+
+	if ( $apply_covers ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+
+		$upload_dir  = wp_upload_dir();
+		wp_mkdir_p( $upload_dir['path'] );
+		$updated_cnt = 0;
+
+		foreach ( ameristory_get_bundled_cover_map() as $item ) {
+			$src_file = get_template_directory() . '/assets/covers/' . $item['file'];
+			if ( ! file_exists( $src_file ) ) {
+				continue;
+			}
+
+			// Locate story by slug, exact title, or ID
+			$story = null;
+			$by_slug = get_posts(
+				array(
+					'post_type'      => 'story',
+					'name'           => $item['slug'],
+					'posts_per_page' => 1,
+					'post_status'    => 'any',
+				)
+			);
+			if ( ! empty( $by_slug ) ) {
+				$story = $by_slug[0];
+			} else {
+				$by_id = get_post( $item['id'] );
+				if ( $by_id && 'story' === $by_id->post_type && false !== stripos( $by_id->post_title, $item['title'] ) ) {
+					$story = $by_id;
+				}
+			}
+
+			if ( ! $story ) {
+				continue;
+			}
+
+			$dest_name = wp_unique_filename( $upload_dir['path'], $item['file'] );
+			$dest_path = trailingslashit( $upload_dir['path'] ) . $dest_name;
+			if ( copy( $src_file, $dest_path ) ) {
+				$attach_id = wp_insert_attachment(
+					array(
+						'guid'           => trailingslashit( $upload_dir['url'] ) . $dest_name,
+						'post_mime_type' => 'image/webp',
+						'post_title'     => $item['title'] . ' Cover',
+						'post_content'   => '',
+						'post_status'    => 'inherit',
+					),
+					$dest_path,
+					$story->ID
+				);
+				if ( $attach_id && ! is_wp_error( $attach_id ) ) {
+					$meta = wp_generate_attachment_metadata( $attach_id, $dest_path );
+					wp_update_attachment_metadata( $attach_id, $meta );
+					set_post_thumbnail( $story->ID, $attach_id );
+					++$updated_cnt;
+				}
+			}
+		}
+
+		$messages[] = sprintf( 'Updated %d bespoke 2:3 book covers!', $updated_cnt );
+	}
+
+	return implode( ' ', $messages );
 }
