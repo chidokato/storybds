@@ -215,8 +215,39 @@ function ameristory_register_auto_publish_rest_routes() {
 			'permission_callback' => 'ameristory_auto_api_permission_check',
 		)
 	);
+
+	register_rest_route(
+		'story-auto/v1',
+		'/cleanup-covers',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'ameristory_auto_api_cleanup_covers',
+			'permission_callback' => 'ameristory_auto_api_permission_check',
+		)
+	);
 }
 add_action( 'rest_api_init', 'ameristory_register_auto_publish_rest_routes' );
+
+/**
+ * REST API handler to run story cleanup and cover updates remotely.
+ */
+function ameristory_auto_api_cleanup_covers( WP_REST_Request $request ) {
+	$params        = $request->get_json_params() ?: $request->get_body_params();
+	$delete_marked = isset( $params['delete_marked'] ) ? (bool) $params['delete_marked'] : true;
+	$delete_test   = isset( $params['delete_test'] ) ? (bool) $params['delete_test'] : false;
+	$apply_covers  = isset( $params['apply_covers'] ) ? (bool) $params['apply_covers'] : true;
+
+	$report = function_exists( 'ameristory_run_cleanup_and_covers' )
+		? ameristory_run_cleanup_and_covers( $delete_marked, $delete_test, $apply_covers )
+		: 'Cleanup handler unavailable.';
+
+	return rest_ensure_response(
+		array(
+			'success' => true,
+			'message' => $report,
+		)
+	);
+}
 
 /**
  * Health check handler.
