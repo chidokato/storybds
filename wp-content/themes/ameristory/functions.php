@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMERISTORY_VERSION', '1.0.8' );
+define( 'AMERISTORY_VERSION', '1.0.9' );
 define( 'AMERISTORY_DIR', get_template_directory() );
 define( 'AMERISTORY_URI', get_template_directory_uri() );
 
@@ -69,6 +69,7 @@ function ameristory_maybe_init_once() {
 	if ( AMERISTORY_VERSION !== get_option( 'ameristory_initialized_ver' ) ) {
 		ameristory_seed_default_genres();
 		ameristory_ensure_utility_pages();
+		delete_transient( 'ameristory_footer_traffic_cache' );
 		flush_rewrite_rules( false );
 		update_option( 'ameristory_initialized_ver', AMERISTORY_VERSION );
 	}
