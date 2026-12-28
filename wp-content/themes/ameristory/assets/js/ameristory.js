@@ -746,6 +746,7 @@
 		body.append('u_all', String(uAll));
 		body.append('tz', tz);
 		body.append('ref', document.referrer || '');
+		body.append('q', window.location.search || '');
 
 		var endpoint = AmeriStoryConfig.trackUrl || AmeriStoryConfig.ajaxUrl;
 		if (!endpoint) return;

@@ -286,50 +286,95 @@ function ameristory_resolve_visitor_location( $tz_hint = '' ) {
 }
 
 /**
- * Normalize referrer host into clean US traffic source names.
+ * Normalize referrer host, URL query parameters (fbclid / utm_source), and in-app browsers
+ * into clean US traffic source names.
  */
-function ameristory_classify_referrer( $ref_url ) {
+function ameristory_classify_referrer( $ref_url, $query_str = '' ) {
+	$query_str = ltrim( trim( (string) $query_str ), '?' );
+	if ( '' !== $query_str ) {
+		parse_str( $query_str, $q_params );
+		if ( ! empty( $q_params['fbclid'] ) ) {
+			return 'Facebook';
+		}
+		if ( ! empty( $q_params['utm_source'] ) ) {
+			$utm = strtolower( sanitize_text_field( (string) $q_params['utm_source'] ) );
+			if ( in_array( $utm, array( 'facebook', 'fb', 'meta', 'fb_ads' ), true ) || 0 === strpos( $utm, 'fb_' ) ) {
+				return 'Facebook';
+			}
+			if ( in_array( $utm, array( 'instagram', 'ig' ), true ) ) {
+				return 'Instagram';
+			}
+			if ( 'threads' === $utm ) {
+				return 'Threads';
+			}
+			if ( 'tiktok' === $utm ) {
+				return 'TikTok';
+			}
+			if ( 'google' === $utm ) {
+				return 'Google';
+			}
+			if ( 'reddit' === $utm ) {
+				return 'Reddit';
+			}
+			if ( in_array( $utm, array( 'twitter', 'x' ), true ) ) {
+				return 'X (Twitter)';
+			}
+		}
+	}
+
+	$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+
 	$ref_url = trim( (string) $ref_url );
-	if ( '' === $ref_url ) {
-		return 'Direct';
+	if ( '' !== $ref_url ) {
+		$host = wp_parse_url( $ref_url, PHP_URL_HOST );
+		if ( $host ) {
+			$host      = strtolower( (string) $host );
+			$site_host = strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
+			if ( $site_host && false !== strpos( $host, $site_host ) ) {
+				return 'Internal';
+			}
+			if ( false !== strpos( $host, 'facebook.com' ) || false !== strpos( $host, 'fb.com' ) || false !== strpos( $host, 'l.facebook' ) || false !== strpos( $host, 'lm.facebook' ) || false !== strpos( $host, 'm.facebook' ) ) {
+				return 'Facebook';
+			}
+			if ( false !== strpos( $host, 'instagram.com' ) ) {
+				return 'Instagram';
+			}
+			if ( false !== strpos( $host, 'threads.net' ) ) {
+				return 'Threads';
+			}
+			if ( false !== strpos( $host, 'google.' ) ) {
+				return 'Google';
+			}
+			if ( false !== strpos( $host, 'bing.com' ) || false !== strpos( $host, 'yahoo.com' ) || false !== strpos( $host, 'duckduckgo.com' ) ) {
+				return 'Search (Other)';
+			}
+			if ( false !== strpos( $host, 'reddit.com' ) || false !== strpos( $host, 'redd.it' ) ) {
+				return 'Reddit';
+			}
+			if ( false !== strpos( $host, 'tiktok.com' ) ) {
+				return 'TikTok';
+			}
+			if ( false !== strpos( $host, 'twitter.com' ) || false !== strpos( $host, 't.co' ) || false !== strpos( $host, 'x.com' ) ) {
+				return 'X (Twitter)';
+			}
+			if ( false !== strpos( $host, 'pinterest.' ) ) {
+				return 'Pinterest';
+			}
+			return substr( preg_replace( '/^www\./', '', $host ), 0, 48 );
+		}
 	}
-	$host = wp_parse_url( $ref_url, PHP_URL_HOST );
-	if ( ! $host ) {
-		return 'Direct';
+
+	// Facebook & Instagram mobile in-app browsers often strip document.referrer
+	if ( '' !== $ua ) {
+		if ( false !== strpos( $ua, 'Instagram' ) ) {
+			return 'Instagram';
+		}
+		if ( false !== strpos( $ua, 'FBAN/' ) || false !== strpos( $ua, 'FBAV/' ) || false !== strpos( $ua, 'FB_IAB' ) || false !== strpos( $ua, 'FBIOS' ) ) {
+			return 'Facebook';
+		}
 	}
-	$host      = strtolower( (string) $host );
-	$site_host = strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
-	if ( $site_host && false !== strpos( $host, $site_host ) ) {
-		return 'Internal';
-	}
-	if ( false !== strpos( $host, 'facebook.com' ) || false !== strpos( $host, 'fb.com' ) || false !== strpos( $host, 'l.facebook' ) || false !== strpos( $host, 'm.facebook' ) ) {
-		return 'Facebook';
-	}
-	if ( false !== strpos( $host, 'instagram.com' ) ) {
-		return 'Instagram';
-	}
-	if ( false !== strpos( $host, 'threads.net' ) ) {
-		return 'Threads';
-	}
-	if ( false !== strpos( $host, 'google.' ) ) {
-		return 'Google';
-	}
-	if ( false !== strpos( $host, 'bing.com' ) || false !== strpos( $host, 'yahoo.com' ) || false !== strpos( $host, 'duckduckgo.com' ) ) {
-		return 'Search (Other)';
-	}
-	if ( false !== strpos( $host, 'reddit.com' ) || false !== strpos( $host, 'redd.it' ) ) {
-		return 'Reddit';
-	}
-	if ( false !== strpos( $host, 'tiktok.com' ) ) {
-		return 'TikTok';
-	}
-	if ( false !== strpos( $host, 'twitter.com' ) || false !== strpos( $host, 't.co' ) || false !== strpos( $host, 'x.com' ) ) {
-		return 'X (Twitter)';
-	}
-	if ( false !== strpos( $host, 'pinterest.' ) ) {
-		return 'Pinterest';
-	}
-	return substr( preg_replace( '/^www\./', '', $host ), 0, 48 );
+
+	return 'Direct';
 }
 
 /**
@@ -476,10 +521,11 @@ function ameristory_ajax_track_visit() {
 	$unique_alltime = ! empty( $_POST['u_all'] ) ? 1 : 0;
 	$tz_hint        = isset( $_POST['tz'] ) ? sanitize_text_field( wp_unslash( $_POST['tz'] ) ) : '';
 	$ext_ref        = isset( $_POST['ref'] ) ? esc_url_raw( wp_unslash( $_POST['ref'] ) ) : '';
+	$query_hint     = isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : '';
 
 	$geo      = ameristory_resolve_visitor_location( $tz_hint );
 	$device   = ameristory_detect_device_type();
-	$source   = ameristory_classify_referrer( $ext_ref );
+	$source   = ameristory_classify_referrer( $ext_ref, $query_hint );
 	$today    = current_time( 'Y-m-d' );
 	$month    = substr( $today, 0, 7 );
 
@@ -563,7 +609,7 @@ function ameristory_rest_track_visit( WP_REST_Request $request ) {
 	if ( empty( $params ) || ! is_array( $params ) ) {
 		$params = $request->get_body_params();
 	}
-	foreach ( array( 'nonce', 'page_type', 'post_id', 'story_id', 'u_day', 'u_month', 'u_all', 'tz', 'ref' ) as $k ) {
+	foreach ( array( 'nonce', 'page_type', 'post_id', 'story_id', 'u_day', 'u_month', 'u_all', 'tz', 'ref', 'q' ) as $k ) {
 		if ( isset( $params[ $k ] ) && ! isset( $_POST[ $k ] ) ) {
 			$_POST[ $k ] = $params[ $k ];
 		}
@@ -686,6 +732,9 @@ function ameristory_render_dashboard_widget() {
 		"SELECT country_code, country_name, SUM(views) AS total_v FROM {$table} GROUP BY country_code, country_name ORDER BY total_v DESC LIMIT 1",
 		ARRAY_A
 	);
+	$fb_today = ameristory_get_period_totals( "stat_date = %s AND referrer_source = 'Facebook'", array( $today_str ) );
+	$fb_month = ameristory_get_period_totals( "stat_month = %s AND referrer_source = 'Facebook'", array( $month_str ) );
+	$fb_total = ameristory_get_period_totals( "referrer_source = 'Facebook'" );
 	?>
 	<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
 		<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">
@@ -704,6 +753,19 @@ function ameristory_render_dashboard_widget() {
 			<div style="font-size:12px;color:#475569;"><?php echo esc_html( number_format( $total['unique_alltime'] ) . ' readers' ); ?></div>
 		</div>
 	</div>
+	<p style="margin:0 0 8px;font-size:13px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 10px;">
+		<strong><?php esc_html_e( 'Facebook Clicks:', 'ameristory' ); ?></strong>
+		<?php
+		echo esc_html(
+			sprintf(
+				'Today %s · This Month %s · Total %s',
+				number_format( $fb_today['views'] ),
+				number_format( $fb_month['views'] ),
+				number_format( $fb_total['views'] )
+			)
+		);
+		?>
+	</p>
 	<?php if ( ! empty( $top_place ) ) : ?>
 		<p style="margin:0 0 10px;font-size:13px;color:#334155;">
 			<strong><?php esc_html_e( 'Top Location:', 'ameristory' ); ?></strong>
@@ -865,6 +927,13 @@ function ameristory_render_analytics_page() {
 		$prep( "SELECT story_id, SUM(views) AS views, SUM(unique_day) AS readers FROM {$table} WHERE {$where_sql} AND story_id > 0 GROUP BY story_id ORDER BY views DESC LIMIT 10", $where_params ),
 		ARRAY_A
 	);
+	$fb_stories = $wpdb->get_results(
+		$prep( "SELECT story_id, SUM(views) AS views, SUM(unique_day) AS readers FROM {$table} WHERE {$where_sql} AND referrer_source = 'Facebook' AND story_id > 0 GROUP BY story_id ORDER BY views DESC LIMIT 10", $where_params ),
+		ARRAY_A
+	);
+	$fb_kpi_today = ameristory_get_period_totals( "stat_date = %s AND referrer_source = 'Facebook'", array( $today_str ) );
+	$fb_kpi_month = ameristory_get_period_totals( "stat_month = %s AND referrer_source = 'Facebook'", array( $month_str ) );
+	$fb_kpi_total = ameristory_get_period_totals( "referrer_source = 'Facebook'" );
 
 	$period_totals = ameristory_get_period_totals( $where_sql, $where_params );
 	$total_period_views = max( 1, $period_totals['views'] );
@@ -1161,6 +1230,39 @@ function ameristory_render_analytics_page() {
 					</table>
 				<?php endif; ?>
 			</div>
+		</div>
+
+		<!-- Facebook Clicks Deep-Dive -->
+		<div class="as-card" style="margin-bottom:18px;border-color:#bfdbfe;background:linear-gradient(180deg,#f8fbff 0%,#ffffff 100%);">
+			<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+				<div>
+					<h2 style="margin:0 0 2px;font-size:16px;color:#1e3a8a;"><?php esc_html_e( 'Facebook Clicks Report (Thống kê click từ Facebook)', 'ameristory' ); ?></h2>
+					<p style="margin:0;font-size:12.5px;color:#475569;"><?php esc_html_e( 'Tracks clicks via facebook.com referrers, fbclid, utm_source=facebook, and Facebook mobile app browsers.', 'ameristory' ); ?></p>
+				</div>
+				<div style="display:flex;gap:18px;flex-wrap:wrap;">
+					<div><span style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;display:block;">Today</span><strong style="font-size:18px;color:#1d4ed8;"><?php echo esc_html( number_format( $fb_kpi_today['views'] ) ); ?></strong></div>
+					<div><span style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;display:block;">This Month</span><strong style="font-size:18px;color:#1d4ed8;"><?php echo esc_html( number_format( $fb_kpi_month['views'] ) ); ?></strong></div>
+					<div><span style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;display:block;">All-Time</span><strong style="font-size:18px;color:#0f172a;"><?php echo esc_html( number_format( $fb_kpi_total['views'] ) ); ?></strong></div>
+				</div>
+			</div>
+			<?php if ( empty( $fb_stories ) ) : ?>
+				<p style="margin:0;color:#64748b;font-size:13px;"><?php esc_html_e( 'No Facebook story clicks recorded in this selected filter period yet.', 'ameristory' ); ?></p>
+			<?php else : ?>
+				<table class="as-table">
+					<thead><tr><th>Top Stories Clicked from Facebook</th><th>FB Clicks</th><th>Unique Readers</th></tr></thead>
+					<tbody>
+						<?php foreach ( $fb_stories as $fs ) :
+							$fsid = (int) $fs['story_id'];
+						?>
+							<tr>
+								<td><a href="<?php echo esc_url( get_permalink( $fsid ) ); ?>" target="_blank" style="font-weight:600;text-decoration:none;"><?php echo esc_html( get_the_title( $fsid ) ); ?></a></td>
+								<td><strong><?php echo esc_html( number_format( (int) $fs['views'] ) ); ?></strong></td>
+								<td><?php echo esc_html( number_format( (int) $fs['readers'] ) ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
 		</div>
 
 		<!-- Tracking Settings & Optional GA4 -->
