@@ -618,27 +618,49 @@ function ameristory_rest_track_visit( WP_REST_Request $request ) {
 }
 
 /**
- * Optional Google Analytics 4 (GA4) snippet when Measurement ID is configured.
+ * Seed default GTM-WZWK898Q tag once if no Google Tag ID is configured yet.
+ */
+function ameristory_maybe_seed_default_gtm() {
+	if ( '1' !== get_option( 'ameristory_gtm_seeded_111' ) ) {
+		if ( '' === trim( (string) get_option( 'ameristory_ga4_id', '' ) ) ) {
+			update_option( 'ameristory_ga4_id', 'GTM-WZWK898Q' );
+		}
+		update_option( 'ameristory_gtm_seeded_111', '1', true );
+	}
+}
+add_action( 'init', 'ameristory_maybe_seed_default_gtm', 16 );
+
+/**
+ * Output Google Tag Manager (GTM-...) or Google Analytics 4 (G-...) snippet in <head>.
  */
 function ameristory_output_ga4_snippet() {
-	$ga_id = trim( (string) get_option( 'ameristory_ga4_id', '' ) );
-	if ( '' === $ga_id || ! preg_match( '/^G-[A-Z0-9]+$/i', $ga_id ) ) {
+	$tag_id = trim( (string) get_option( 'ameristory_ga4_id', 'GTM-WZWK898Q' ) );
+	if ( '' === $tag_id || ! preg_match( '/^(GTM|G)-[A-Z0-9]+$/i', $tag_id ) ) {
 		return;
 	}
-	if ( current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	?>
-	<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $ga_id ); ?>"></script>
-	<script>
-	window.dataLayer = window.dataLayer || [];
-	function gtag(){dataLayer.push(arguments);}
-	gtag('js', new Date());
-	gtag('config', '<?php echo esc_js( $ga_id ); ?>');
-	</script>
-	<?php
+
+	if ( 0 === stripos( $tag_id, 'GTM-' ) ) :
+		?>
+<script async src="https://www.googletagmanager.com/gtm.js?id=<?php echo esc_attr( $tag_id ); ?>"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+		<?php
+	else :
+		?>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $tag_id ); ?>"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '<?php echo esc_js( $tag_id ); ?>');
+</script>
+		<?php
+	endif;
 }
-add_action( 'wp_head', 'ameristory_output_ga4_snippet', 4 );
+add_action( 'wp_head', 'ameristory_output_ga4_snippet', 3 );
 
 /**
  * Query Helper: Get summary totals for a date range.
@@ -1265,9 +1287,9 @@ function ameristory_render_analytics_page() {
 			<?php endif; ?>
 		</div>
 
-		<!-- Tracking Settings & Optional GA4 -->
+		<!-- Tracking Settings & Google Tag Manager / GA4 -->
 		<div class="as-card">
-			<h2 style="margin:0 0 10px;font-size:16px;"><?php esc_html_e( 'Tracking Settings & Optional Google Analytics 4 (GA4)', 'ameristory' ); ?></h2>
+			<h2 style="margin:0 0 10px;font-size:16px;"><?php esc_html_e( 'Tracking Settings & Google Tag Manager / GA4', 'ameristory' ); ?></h2>
 			<form method="post" style="display:flex;flex-wrap:wrap;align-items:center;gap:18px;">
 				<?php wp_nonce_field( 'ameristory_analytics_settings', 'ameristory_analytics_nonce' ); ?>
 				<label style="display:flex;align-items:center;gap:6px;">
@@ -1276,8 +1298,8 @@ function ameristory_render_analytics_page() {
 				</label>
 
 				<label style="display:flex;align-items:center;gap:8px;">
-					<span><?php esc_html_e( 'GA4 Measurement ID (Optional):', 'ameristory' ); ?></span>
-					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="G-XXXXXXXXXX" class="regular-text" style="width:170px;" />
+					<span><?php esc_html_e( 'Google Tag / GTM / GA4 ID:', 'ameristory' ); ?></span>
+					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="GTM-WZWK898Q or G-XXXXXXXXXX" class="regular-text" style="width:210px;" />
 				</label>
 
 				<button type="submit" name="ameristory_analytics_action" value="save_settings" class="button button-primary">
