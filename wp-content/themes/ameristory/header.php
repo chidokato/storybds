@@ -13,7 +13,7 @@ $is_reader = is_singular( 'chapter' );
 $genres    = get_terms(
 	array(
 		'taxonomy'   => 'story_genre',
-		'hide_empty' => false,
+		'hide_empty' => true,
 		'number'     => 10,
 	)
 );
@@ -71,15 +71,6 @@ $genres    = get_terms(
 				</div>
 			</div>
 			<?php endif; ?>
-
-			<a href="<?php echo esc_url( add_query_arg( 'status', 'completed', get_post_type_archive_link( 'story' ) ) ); ?>" class="site-nav__link <?php echo ( isset( $_GET['status'] ) && 'completed' === $_GET['status'] ) ? 'is-active' : ''; ?>">
-				<?php esc_html_e( 'Completed', 'ameristory' ); ?>
-			</a>
-
-			<a href="<?php echo esc_url( home_url( '/library/' ) ); ?>" class="site-nav__link <?php echo is_page( 'library' ) ? 'is-active' : ''; ?>">
-				<?php esc_html_e( 'My Library', 'ameristory' ); ?>
-				<span class="library-count-badge" id="nav-library-count" hidden>0</span>
-			</a>
 
 			<a href="#" id="mobile-resume-link" class="site-nav__link site-nav__resume" hidden>
 				<?php esc_html_e( 'Continue Last Read', 'ameristory' ); ?> →

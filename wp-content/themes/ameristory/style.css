@@ -379,11 +379,12 @@ html[data-theme="dark"] .site-header {
 
 .site-nav__dropdown-item {
 	display: block;
-	padding: 8px 12px;
+	padding: 8px 14px;
 	border-radius: var(--radius-sm);
 	font-size: 14px;
 	font-weight: 500;
 	color: var(--ink-secondary);
+	white-space: nowrap;
 }
 
 .site-nav__dropdown-item:hover {

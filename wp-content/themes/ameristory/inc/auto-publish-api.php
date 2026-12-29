@@ -421,8 +421,13 @@ function ameristory_auto_api_publish( WP_REST_Request $request ) {
 			);
 		}
 
-		if ( ! empty( $params['categories'] ) ) {
-			ameristory_auto_api_assign_terms( $story_id, $params['categories'], 'story_genre' );
+		if ( ! empty( $params['categories'] ) || '' !== $story_title ) {
+			$raw_cats     = ! empty( $params['categories'] ) ? (array) $params['categories'] : array();
+			$classify_src = $story_title . ' ' . wp_strip_all_tags( $summary ) . ' ' . implode( ' ', $raw_cats );
+			$focus_cats   = function_exists( 'ameristory_classify_story_genre_names' )
+				? ameristory_classify_story_genre_names( $classify_src )
+				: $raw_cats;
+			ameristory_auto_api_assign_terms( $story_id, $focus_cats, 'story_genre' );
 		}
 		if ( ! empty( $params['tags'] ) ) {
 			ameristory_auto_api_assign_terms( $story_id, $params['tags'], 'story_tag' );

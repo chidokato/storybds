@@ -38,7 +38,7 @@ if ( is_tax( 'story_genre' ) ) {
 $genres   = get_terms(
 	array(
 		'taxonomy'   => 'story_genre',
-		'hide_empty' => false,
+		'hide_empty' => true,
 	)
 );
 $base_url = is_tax() ? get_term_link( get_queried_object() ) : get_post_type_archive_link( 'story' );

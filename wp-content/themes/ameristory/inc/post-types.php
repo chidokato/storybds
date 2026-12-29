@@ -117,26 +117,137 @@ function ameristory_register_content_types() {
 add_action( 'init', 'ameristory_register_content_types' );
 
 /**
- * Seed popular US Fiction Genres on theme setup if empty.
+ * Return the two primary Genres currently developed on the site.
+ *
+ * @return array<string,array<string,string>>
+ */
+function ameristory_get_focus_genres() {
+	return array(
+		'family-drama'       => array(
+			'name' => 'Family Drama',
+			'desc' => 'Emotional family sagas, inheritance battles, hidden betrayals, and household justice.',
+		),
+		'us-veteran-stories' => array(
+			'name' => 'US Veteran Stories',
+			'desc' => 'Stories of American veterans, military homecomings, brotherhood, honor, and hard-won justice.',
+		),
+	);
+}
+
+/**
+ * Classify a story into one of the two focus genres based on title, synopsis, or tags.
+ *
+ * @param string $text Combined story title, excerpt, synopsis, or raw categories.
+ * @return string[]
+ */
+function ameristory_classify_story_genre_names( $text ) {
+	if ( preg_match( '/\b(veteran|veterans|marine|marines|u\.s\.?\s*army|u\.s\.?\s*navy|air\s*force|soldier|soldiers|deployment|deployed|afghanistan|iraq|combat|military|platoon|sergeant|colonel|medal|purple\s*heart|bronze\s*star|va\s*hospital|service\s*member)\b/i', (string) $text ) ) {
+		return array( 'US Veteran Stories' );
+	}
+	return array( 'Family Drama' );
+}
+
+/**
+ * Seed the two active US Fiction Genres on theme setup.
  */
 function ameristory_seed_default_genres() {
-	$default_genres = array(
-		'Thriller & Suspense'   => 'High-stakes mysteries, psychological twists, and page-turning tension.',
-		'Contemporary Romance'  => 'Modern love stories, slow-burn chemistry, and emotional journeys.',
-		'Drama & Real Estate'   => 'Ambition, high-stakes deals, family dynasties, and American city life.',
-		'Mystery & Crime'       => 'Detectives, cold cases, noir investigations, and courtroom drama.',
-		'Sci-Fi & LitRPG'       => 'Futuristic worlds, progression fiction, and speculative adventures.',
-		'Urban Fantasy'         => 'Magic hidden beneath modern American skylines and supernatural intrigue.',
-		'Historical Fiction'    => 'Richly researched eras, unforgettable characters, and timeless drama.',
-		'Horror & Paranormal'   => 'Chilling small-town secrets, haunting tales, and supernatural dread.',
-	);
-
-	foreach ( $default_genres as $name => $desc ) {
-		if ( ! term_exists( $name, 'story_genre' ) ) {
-			wp_insert_term( $name, 'story_genre', array( 'description' => $desc ) );
+	foreach ( ameristory_get_focus_genres() as $slug => $item ) {
+		if ( ! term_exists( $slug, 'story_genre' ) && ! term_exists( $item['name'], 'story_genre' ) ) {
+			wp_insert_term(
+				$item['name'],
+				'story_genre',
+				array(
+					'slug'        => $slug,
+					'description' => $item['desc'],
+				)
+			);
 		}
 	}
 }
+
+/**
+ * One-time consolidation (v1.1.5): focus Genres strictly on Family Drama and US Veteran Stories,
+ * automatically assign all existing stories, and remove old overlapping genre terms.
+ */
+function ameristory_migrate_focus_genres_v115() {
+	if ( '1' === get_option( 'ameristory_genre_focus_v115' ) ) {
+		return;
+	}
+
+	ameristory_seed_default_genres();
+
+	$focus_terms = array();
+	foreach ( ameristory_get_focus_genres() as $slug => $item ) {
+		$term = get_term_by( 'slug', $slug, 'story_genre' );
+		if ( ! $term ) {
+			$term = get_term_by( 'name', $item['name'], 'story_genre' );
+		}
+		if ( $term && ! is_wp_error( $term ) ) {
+			wp_update_term(
+				(int) $term->term_id,
+				'story_genre',
+				array(
+					'name'        => $item['name'],
+					'slug'        => $slug,
+					'description' => $item['desc'],
+				)
+			);
+			$focus_terms[ $item['name'] ] = (int) $term->term_id;
+		}
+	}
+
+	if ( count( $focus_terms ) < 2 ) {
+		return;
+	}
+
+	$stories = get_posts(
+		array(
+			'post_type'      => 'story',
+			'posts_per_page' => -1,
+			'post_status'    => 'any',
+		)
+	);
+
+	foreach ( $stories as $st ) {
+		$text = $st->post_title . ' ' . $st->post_excerpt . ' ' . wp_strip_all_tags( $st->post_content );
+		if ( function_exists( 'ameristory_get_first_chapter' ) ) {
+			$ch1 = ameristory_get_first_chapter( $st->ID );
+			if ( $ch1 ) {
+				$text .= ' ' . wp_trim_words( wp_strip_all_tags( $ch1->post_content ), 220, '' );
+			}
+		}
+
+		$picked_names = ameristory_classify_story_genre_names( $text );
+		$term_ids     = array();
+		foreach ( $picked_names as $g_name ) {
+			if ( isset( $focus_terms[ $g_name ] ) ) {
+				$term_ids[] = $focus_terms[ $g_name ];
+			}
+		}
+		if ( ! empty( $term_ids ) ) {
+			wp_set_object_terms( $st->ID, $term_ids, 'story_genre', false );
+		}
+	}
+
+	$keep_ids  = array_values( $focus_terms );
+	$all_terms = get_terms(
+		array(
+			'taxonomy'   => 'story_genre',
+			'hide_empty' => false,
+		)
+	);
+	if ( ! is_wp_error( $all_terms ) ) {
+		foreach ( $all_terms as $old_term ) {
+			if ( ! in_array( (int) $old_term->term_id, $keep_ids, true ) ) {
+				wp_delete_term( (int) $old_term->term_id, 'story_genre' );
+			}
+		}
+	}
+
+	clean_term_cache( $keep_ids, 'story_genre' );
+	update_option( 'ameristory_genre_focus_v115', '1', true );
+}
+add_action( 'init', 'ameristory_migrate_focus_genres_v115', 20 );
 
 /**
  * Register Meta Boxes for Stories and Chapters.

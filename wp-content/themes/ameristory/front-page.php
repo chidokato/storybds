@@ -83,7 +83,7 @@ $completed_stories = get_posts(
 $genres = get_terms(
 	array(
 		'taxonomy'   => 'story_genre',
-		'hide_empty' => false,
+		'hide_empty' => true,
 		'number'     => 10,
 	)
 );
