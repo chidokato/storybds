@@ -618,44 +618,60 @@ function ameristory_rest_track_visit( WP_REST_Request $request ) {
 }
 
 /**
- * Seed default GTM-WZWK898Q tag once if no Google Tag ID is configured yet.
+ * Seed / update default GTM tag once.
  */
 function ameristory_maybe_seed_default_gtm() {
-	if ( '1' !== get_option( 'ameristory_gtm_seeded_111' ) ) {
-		if ( '' === trim( (string) get_option( 'ameristory_ga4_id', '' ) ) ) {
-			update_option( 'ameristory_ga4_id', 'GTM-WZWK898Q' );
+	if ( '1' !== get_option( 'ameristory_gtm_migrated_112' ) ) {
+		$cur = trim( (string) get_option( 'ameristory_ga4_id', '' ) );
+		if ( '' === $cur || 'GTM-WZWK898Q' === strtoupper( $cur ) ) {
+			update_option( 'ameristory_ga4_id', 'GTM-N7T9RVQ7' );
 		}
-		update_option( 'ameristory_gtm_seeded_111', '1', true );
+		update_option( 'ameristory_gtm_migrated_112', '1', true );
 	}
 }
 add_action( 'init', 'ameristory_maybe_seed_default_gtm', 16 );
 
 /**
- * Output Google Tag Manager (GTM-...) or Google Analytics 4 (G-...) snippet in <head>.
+ * Output Google Tag Manager (GTM-...) or Google Analytics 4 (G-...) snippet(s) in <head>.
  */
 function ameristory_output_ga4_snippet() {
-	$tag_id = trim( (string) get_option( 'ameristory_ga4_id', 'GTM-WZWK898Q' ) );
-	if ( '' === $tag_id || ! preg_match( '/^(GTM|G)-[A-Z0-9]+$/i', $tag_id ) ) {
+	$raw = trim( (string) get_option( 'ameristory_ga4_id', 'GTM-N7T9RVQ7' ) );
+	if ( '' === $raw ) {
 		return;
 	}
 
-	if ( 0 === stripos( $tag_id, 'GTM-' ) ) :
+	$ids        = array_filter( array_map( 'trim', explode( ',', $raw ) ) );
+	$gtm_ids    = array();
+	$ga4_ids    = array();
+	foreach ( $ids as $id ) {
+		if ( preg_match( '/^GTM-[A-Z0-9]+$/i', $id ) ) {
+			$gtm_ids[] = strtoupper( $id );
+		} elseif ( preg_match( '/^G-[A-Z0-9]+$/i', $id ) ) {
+			$ga4_ids[] = strtoupper( $id );
+		}
+	}
+
+	foreach ( $gtm_ids as $gid ) :
 		?>
-<script async src="https://www.googletagmanager.com/gtm.js?id=<?php echo esc_attr( $tag_id ); ?>"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=<?php echo esc_attr( $gid ); ?>"></script>
 		<?php
-	else :
+	endforeach;
+
+	foreach ( $ga4_ids as $gid ) :
 		?>
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $tag_id ); ?>"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $gid ); ?>"></script>
+		<?php
+	endforeach;
+
+	if ( ! empty( $gtm_ids ) || ! empty( $ga4_ids ) ) :
+		?>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', '<?php echo esc_js( $tag_id ); ?>');
+		<?php foreach ( $ga4_ids as $gid ) : ?>
+  gtag('config', '<?php echo esc_js( $gid ); ?>');
+		<?php endforeach; ?>
 </script>
 		<?php
 	endif;
@@ -1299,7 +1315,7 @@ function ameristory_render_analytics_page() {
 
 				<label style="display:flex;align-items:center;gap:8px;">
 					<span><?php esc_html_e( 'Google Tag / GTM / GA4 ID:', 'ameristory' ); ?></span>
-					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="GTM-WZWK898Q or G-XXXXXXXXXX" class="regular-text" style="width:210px;" />
+					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="GTM-N7T9RVQ7 or G-XXXXXXXXXX" class="regular-text" style="width:220px;" />
 				</label>
 
 				<button type="submit" name="ameristory_analytics_action" value="save_settings" class="button button-primary">
