@@ -618,15 +618,15 @@ function ameristory_rest_track_visit( WP_REST_Request $request ) {
 }
 
 /**
- * Seed / update default GTM tag once.
+ * Seed / update default Google Analytics 4 (G-N9CVXWWZB7) tag once.
  */
 function ameristory_maybe_seed_default_gtm() {
-	if ( '1' !== get_option( 'ameristory_gtm_migrated_112' ) ) {
-		$cur = trim( (string) get_option( 'ameristory_ga4_id', '' ) );
-		if ( '' === $cur || 'GTM-WZWK898Q' === strtoupper( $cur ) ) {
-			update_option( 'ameristory_ga4_id', 'GTM-N7T9RVQ7' );
+	if ( '1' !== get_option( 'ameristory_ga4_migrated_113' ) ) {
+		$cur = strtoupper( trim( (string) get_option( 'ameristory_ga4_id', '' ) ) );
+		if ( '' === $cur || 'GTM-WZWK898Q' === $cur || 'GTM-N7T9RVQ7' === $cur ) {
+			update_option( 'ameristory_ga4_id', 'G-N9CVXWWZB7' );
 		}
-		update_option( 'ameristory_gtm_migrated_112', '1', true );
+		update_option( 'ameristory_ga4_migrated_113', '1', true );
 	}
 }
 add_action( 'init', 'ameristory_maybe_seed_default_gtm', 16 );
@@ -635,7 +635,7 @@ add_action( 'init', 'ameristory_maybe_seed_default_gtm', 16 );
  * Output Google Tag Manager (GTM-...) or Google Analytics 4 (G-...) snippet(s) in <head>.
  */
 function ameristory_output_ga4_snippet() {
-	$raw = trim( (string) get_option( 'ameristory_ga4_id', 'GTM-N7T9RVQ7' ) );
+	$raw = trim( (string) get_option( 'ameristory_ga4_id', 'G-N9CVXWWZB7' ) );
 	if ( '' === $raw ) {
 		return;
 	}
@@ -1315,7 +1315,7 @@ function ameristory_render_analytics_page() {
 
 				<label style="display:flex;align-items:center;gap:8px;">
 					<span><?php esc_html_e( 'Google Tag / GTM / GA4 ID:', 'ameristory' ); ?></span>
-					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="GTM-N7T9RVQ7 or G-XXXXXXXXXX" class="regular-text" style="width:220px;" />
+					<input type="text" name="ga4_id" value="<?php echo esc_attr( $ga4_id ); ?>" placeholder="G-N9CVXWWZB7" class="regular-text" style="width:220px;" />
 				</label>
 
 				<button type="submit" name="ameristory_analytics_action" value="save_settings" class="button button-primary">
