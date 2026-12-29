@@ -201,10 +201,15 @@
 			if (coverLink) {
 				coverLink.href = last.storyUrl || '#';
 				coverLink.setAttribute('aria-label', last.storyTitle || 'Story Cover');
-				if (last.storyCover) {
+				var liveCoverUrl = last.storyCover || '';
+				var liveCardImg = document.querySelector('.story-card[data-story-id="' + String(last.storyId) + '"] .book-cover__img');
+				if (liveCardImg && liveCardImg.getAttribute('src')) {
+					liveCoverUrl = liveCardImg.getAttribute('src');
+				}
+				if (liveCoverUrl) {
 					coverLink.innerHTML =
 						'<div class="book-cover book-cover--image book-cover--hero">' +
-							'<img class="book-cover__img" src="' + escapeAttr(last.storyCover) + '" alt="' + escapeAttr(last.storyTitle || '') + '" />' +
+							'<img class="book-cover__img" src="' + escapeAttr(liveCoverUrl) + '" alt="' + escapeAttr(last.storyTitle || '') + '" />' +
 							'<span class="book-cover__spine" aria-hidden="true"></span>' +
 						'</div>';
 				} else {
@@ -706,8 +711,18 @@
 			sessionStorage.setItem(sessionKey, '1');
 		} catch (e) {}
 
-		var now = new Date();
-		var todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+		var todayStr = '';
+		try {
+			todayStr = new Intl.DateTimeFormat('en-CA', {
+				timeZone: 'Asia/Ho_Chi_Minh',
+				year: 'numeric',
+				month: '2-digit',
+				day: '2-digit'
+			}).format(new Date());
+		} catch (e) {
+			var vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+			todayStr = vnNow.getUTCFullYear() + '-' + String(vnNow.getUTCMonth() + 1).padStart(2, '0') + '-' + String(vnNow.getUTCDate()).padStart(2, '0');
+		}
 		var monthStr = todayStr.slice(0, 7);
 
 		var uDay = 0;

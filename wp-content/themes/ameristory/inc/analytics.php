@@ -16,6 +16,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'AMERISTORY_ANALYTICS_DB_VER', '1.0.0' );
 
 /**
+ * Get a DateTimeImmutable anchored strictly to Vietnam Time (Asia/Ho_Chi_Minh, UTC+7).
+ */
+function ameristory_vn_datetime( $modifier = 'now' ) {
+	$tz = new DateTimeZone( 'Asia/Ho_Chi_Minh' );
+	$dt = new DateTimeImmutable( 'now', $tz );
+	if ( 'now' !== $modifier && '' !== $modifier ) {
+		$dt = $dt->modify( $modifier );
+	}
+	return $dt;
+}
+
+/**
+ * Format a date/time strictly in Vietnam Time (Asia/Ho_Chi_Minh, UTC+7).
+ */
+function ameristory_vn_date( $format = 'Y-m-d', $modifier = 'now' ) {
+	return ameristory_vn_datetime( $modifier )->format( $format );
+}
+
+/**
  * Get the analytics summary table name.
  */
 function ameristory_analytics_table_name() {
@@ -526,7 +545,7 @@ function ameristory_ajax_track_visit() {
 	$geo      = ameristory_resolve_visitor_location( $tz_hint );
 	$device   = ameristory_detect_device_type();
 	$source   = ameristory_classify_referrer( $ext_ref, $query_hint );
-	$today    = current_time( 'Y-m-d' );
+	$today    = ameristory_vn_date( 'Y-m-d' );
 	$month    = substr( $today, 0, 7 );
 
 	global $wpdb;
@@ -618,7 +637,7 @@ function ameristory_rest_track_visit( WP_REST_Request $request ) {
 }
 
 /**
- * Seed / update default Google Analytics 4 (G-N9CVXWWZB7) tag once.
+ * Seed / update default Google Analytics 4 (G-N9CVXWWZB7) tag once & set WP Timezone to Vietnam (UTC+7).
  */
 function ameristory_maybe_seed_default_gtm() {
 	if ( '1' !== get_option( 'ameristory_ga4_migrated_113' ) ) {
@@ -627,6 +646,12 @@ function ameristory_maybe_seed_default_gtm() {
 			update_option( 'ameristory_ga4_id', 'G-N9CVXWWZB7' );
 		}
 		update_option( 'ameristory_ga4_migrated_113', '1', true );
+	}
+	if ( '1' !== get_option( 'ameristory_vn_tz_114' ) ) {
+		if ( '' === (string) get_option( 'timezone_string', '' ) ) {
+			update_option( 'timezone_string', 'Asia/Ho_Chi_Minh' );
+		}
+		update_option( 'ameristory_vn_tz_114', '1', true );
 	}
 }
 add_action( 'init', 'ameristory_maybe_seed_default_gtm', 16 );
@@ -716,7 +741,7 @@ function ameristory_get_public_traffic_summary() {
 
 	ameristory_maybe_install_analytics_table();
 
-	$month_str = current_time( 'Y-m' );
+	$month_str = ameristory_vn_date( 'Y-m' );
 	$month_tot = ameristory_get_period_totals( 'stat_month = %s', array( $month_str ) );
 	$all_tot   = ameristory_get_period_totals();
 
@@ -757,8 +782,8 @@ add_action( 'wp_dashboard_setup', 'ameristory_add_dashboard_widget' );
 
 function ameristory_render_dashboard_widget() {
 	ameristory_maybe_install_analytics_table();
-	$today_str = current_time( 'Y-m-d' );
-	$month_str = current_time( 'Y-m' );
+	$today_str = ameristory_vn_date( 'Y-m-d' );
+	$month_str = ameristory_vn_date( 'Y-m' );
 
 	$today = ameristory_get_period_totals( 'stat_date = %s', array( $today_str ) );
 	$month = ameristory_get_period_totals( 'stat_month = %s', array( $month_str ) );
@@ -805,11 +830,14 @@ function ameristory_render_dashboard_widget() {
 		?>
 	</p>
 	<?php if ( ! empty( $top_place ) ) : ?>
-		<p style="margin:0 0 10px;font-size:13px;color:#334155;">
+		<p style="margin:0 0 6px;font-size:13px;color:#334155;">
 			<strong><?php esc_html_e( 'Top Location:', 'ameristory' ); ?></strong>
 			<?php echo esc_html( ameristory_country_flag( $top_place['country_code'] ) . ' ' . $top_place['country_name'] . ' (' . number_format( (int) $top_place['total_v'] ) . ' views)' ); ?>
 		</p>
 	<?php endif; ?>
+	<p style="margin:0 0 10px;font-size:11.5px;color:#64748b;">
+		<?php echo esc_html( sprintf( 'Timezone: Vietnam (UTC+7) · Today: %s', ameristory_vn_date( 'd/m/Y H:i' ) ) ); ?>
+	</p>
 	<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=story&page=ameristory-analytics' ) ); ?>" class="button button-primary">
 		<?php esc_html_e( 'View Full Location & Traffic Report →', 'ameristory' ); ?>
 	</a>
@@ -844,10 +872,10 @@ function ameristory_render_analytics_page() {
 
 	global $wpdb;
 	$table      = ameristory_analytics_table_name();
-	$today_str  = current_time( 'Y-m-d' );
-	$yest_str   = gmdate( 'Y-m-d', current_time( 'timestamp' ) - DAY_IN_SECONDS );
-	$month_str  = current_time( 'Y-m' );
-	$prev_m_str = gmdate( 'Y-m', strtotime( $today_str . ' -1 month' ) );
+	$today_str  = ameristory_vn_date( 'Y-m-d' );
+	$yest_str   = ameristory_vn_date( 'Y-m-d', '-1 day' );
+	$month_str  = ameristory_vn_date( 'Y-m' );
+	$prev_m_str = ameristory_vn_date( 'Y-m', 'first day of -1 month' );
 
 	// Top KPI Summaries
 	$kpi_today = ameristory_get_period_totals( 'stat_date = %s', array( $today_str ) );
@@ -871,7 +899,7 @@ function ameristory_render_analytics_page() {
 		$where_params[] = $yest_str;
 	} elseif ( '7days' === $period ) {
 		$where_parts[]  = 'stat_date >= %s';
-		$where_params[] = gmdate( 'Y-m-d', current_time( 'timestamp' ) - 6 * DAY_IN_SECONDS );
+		$where_params[] = ameristory_vn_date( 'Y-m-d', '-6 days' );
 	} elseif ( 'this_month' === $period ) {
 		$where_parts[]  = 'stat_month = %s';
 		$where_params[] = $month_str;
@@ -894,8 +922,8 @@ function ameristory_render_analytics_page() {
 		return empty( $args ) ? $sql : $wpdb->prepare( $sql, $args );
 	};
 
-	// Daily Series (Last 14 Days)
-	$start_14  = gmdate( 'Y-m-d', current_time( 'timestamp' ) - 13 * DAY_IN_SECONDS );
+	// Daily Series (Last 14 Days in Vietnam Time)
+	$start_14  = ameristory_vn_date( 'Y-m-d', '-13 days' );
 	$daily_raw = $wpdb->get_results(
 		$wpdb->prepare(
 			"SELECT stat_date, SUM(views) AS views, SUM(unique_day) AS readers FROM {$table} WHERE stat_date >= %s GROUP BY stat_date ORDER BY stat_date ASC",
@@ -910,16 +938,17 @@ function ameristory_render_analytics_page() {
 	$daily_series = array();
 	$max_daily_v  = 1;
 	for ( $i = 13; $i >= 0; $i-- ) {
-		$d   = gmdate( 'Y-m-d', current_time( 'timestamp' ) - $i * DAY_IN_SECONDS );
-		$v   = isset( $daily_map[ $d ] ) ? (int) $daily_map[ $d ]['views'] : 0;
-		$rd  = isset( $daily_map[ $d ] ) ? (int) $daily_map[ $d ]['readers'] : 0;
+		$dt_i = ameristory_vn_datetime( "-{$i} days" );
+		$d    = $dt_i->format( 'Y-m-d' );
+		$v    = isset( $daily_map[ $d ] ) ? (int) $daily_map[ $d ]['views'] : 0;
+		$rd   = isset( $daily_map[ $d ] ) ? (int) $daily_map[ $d ]['readers'] : 0;
 		if ( $v > $max_daily_v ) {
 			$max_daily_v = $v;
 		}
-		$daily_series[] = array( 'date' => $d, 'label' => gmdate( 'm/d', strtotime( $d ) ), 'views' => $v, 'readers' => $rd );
+		$daily_series[] = array( 'date' => $d, 'label' => $dt_i->format( 'm/d' ), 'views' => $v, 'readers' => $rd );
 	}
 
-	// Monthly Series (Last 12 Months)
+	// Monthly Series (Last 12 Months in Vietnam Time)
 	$monthly_raw = $wpdb->get_results(
 		"SELECT stat_month, SUM(views) AS views, SUM(unique_month) AS readers FROM {$table} GROUP BY stat_month ORDER BY stat_month DESC LIMIT 12",
 		ARRAY_A
@@ -931,13 +960,14 @@ function ameristory_render_analytics_page() {
 	$monthly_series = array();
 	$max_monthly_v  = 1;
 	for ( $m = 11; $m >= 0; $m-- ) {
-		$ym = gmdate( 'Y-m', strtotime( $today_str . " -{$m} months" ) );
-		$v  = isset( $monthly_map[ $ym ] ) ? (int) $monthly_map[ $ym ]['views'] : 0;
-		$rd = isset( $monthly_map[ $ym ] ) ? (int) $monthly_map[ $ym ]['readers'] : 0;
+		$dt_m = ameristory_vn_datetime( "first day of -{$m} months" );
+		$ym   = $dt_m->format( 'Y-m' );
+		$v    = isset( $monthly_map[ $ym ] ) ? (int) $monthly_map[ $ym ]['views'] : 0;
+		$rd   = isset( $monthly_map[ $ym ] ) ? (int) $monthly_map[ $ym ]['readers'] : 0;
 		if ( $v > $max_monthly_v ) {
 			$max_monthly_v = $v;
 		}
-		$monthly_series[] = array( 'month' => $ym, 'label' => gmdate( 'M y', strtotime( $ym . '-01' ) ), 'views' => $v, 'readers' => $rd );
+		$monthly_series[] = array( 'month' => $ym, 'label' => $dt_m->format( 'M y' ), 'views' => $v, 'readers' => $rd );
 	}
 
 	// Breakdowns: Countries, States/Regions, Cities, Sources, Devices, Top Stories
@@ -1008,7 +1038,7 @@ function ameristory_render_analytics_page() {
 
 	<div class="as-wrap">
 		<h1 style="margin:0 0 4px;"><?php esc_html_e( 'Traffic, Readers & Location Analytics', 'ameristory' ); ?></h1>
-		<p style="margin:0;color:#475569;"><?php esc_html_e( 'Real-time daily, monthly, all-time views and detailed Country / US State / City breakdown.', 'ameristory' ); ?></p>
+		<p style="margin:0;color:#475569;"><?php echo esc_html( sprintf( 'Real-time daily, monthly, all-time views and Country / US State / City breakdown · Timezone: Vietnam (UTC+7, %s).', ameristory_vn_date( 'd/m/Y H:i' ) ) ); ?></p>
 
 		<?php if ( $notice ) : ?>
 			<div class="notice notice-success is-dismissible" style="margin-top:14px;"><p><strong><?php echo esc_html( $notice ); ?></strong></p></div>
